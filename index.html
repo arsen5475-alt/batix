@@ -263,6 +263,13 @@ textarea.inp{resize:vertical;min-height:64px}
 .hero h2{margin:0 0 6px;font-size:20px}
 .hero p{color:var(--muted);font-size:14px;margin:0 0 16px;max-width:54ch}
 .hero textarea{width:100%;min-height:72px;margin-bottom:14px;position:relative}
+.assist-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:relative}
+.btn-photo{background:var(--bg-2);border:1px solid var(--line);color:var(--ink);border-radius:var(--r-sm);padding:11px 16px;font-weight:600;cursor:pointer}
+.btn-photo:hover{border-color:var(--accent)}
+.assist-thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;position:relative}
+.assist-thumbs .th{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.assist-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.assist-thumbs button{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.65);color:#fff;border:none;border-radius:6px;width:20px;height:20px;font-size:11px;cursor:pointer}
 .section-label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:24px 0 12px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;text-align:left;cursor:pointer;transition:border-color .15s,transform .08s}
@@ -1056,9 +1063,14 @@ function viewAccueil(){
   $('#view').innerHTML=`
     <div class="hero">
       <h2>Assistant devis IA 🤖</h2>
-      <p>Décris les travaux — l'IA rédige le devis avec tes prix de la bibliothèque.</p>
+      <p>Décris les travaux et/ou ajoute des photos — l'IA rédige le devis avec tes prix de la bibliothèque.</p>
       <textarea class="inp" id="assist-txt" placeholder="Ex : rénovation salle de bain 8 m², dépose baignoire, douche italienne, carrelage murs et sol, peinture plafond…"></textarea>
-      <button class="btn" id="assist-btn" onclick="assistAI()">✨ Créer le devis avec l'IA</button>
+      <div class="assist-thumbs" id="assist-thumbs"></div>
+      <div class="assist-row">
+        <button class="btn" id="assist-btn" onclick="assistAI()">✨ Créer le devis avec l'IA</button>
+        <button class="btn-photo" type="button" onclick="$('#assist-file').click()">📷 Photo</button>
+        <input type="file" id="assist-file" accept="image/*" multiple hidden onchange="addAssistPhotos(this.files);this.value=''">
+      </div>
       <div id="assist-msg" style="margin-top:10px"></div>
     </div>
     <div class="section-label">Accès rapide</div>
@@ -1075,6 +1087,7 @@ function viewAccueil(){
       <div class="tile" onclick="go('carte')"><div class="ic">${IC.map}</div><div class="tt">Carte</div><div class="ts">Clients par adresse</div></div>
       <div class="tile" onclick="go('settings')"><div class="ic">${IC.co}</div><div class="tt">Mon entreprise</div><div class="ts">Infos & TVA</div></div>
     </div>`;
+  renderAssistThumbs();
 }
 window.assistCreate=()=>{
   const t=($('#assist-txt')?.value||'').trim();
@@ -2131,13 +2144,39 @@ function openProStudio(){ $('#pro-studio').classList.remove('hidden'); renderPro
 function closeProStudio(){ $('#pro-studio').classList.add('hidden'); }
 window.openProStudio=openProStudio; window.closeProStudio=closeProStudio;
 window.openAIDevis=()=>{ $('#pro-studio').classList.remove('hidden'); document.querySelectorAll('.pro-tab').forEach(x=>x.classList.toggle('on',x.dataset.protab==='aidevis')); renderProTab('aidevis'); };
+let _assistImgs=[]; // data URLs JPEG réduites
+function _resizeImg(file,max=1280,q=0.8){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onload=()=>{ const im=new Image(); im.onload=()=>{
+      let w=im.width,h=im.height; const k=Math.min(1,max/Math.max(w,h)); w=Math.round(w*k); h=Math.round(h*k);
+      const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(im,0,0,w,h);
+      res(c.toDataURL('image/jpeg',q)); }; im.onerror=rej; im.src=fr.result; };
+    fr.onerror=rej; fr.readAsDataURL(file);
+  });
+}
+function renderAssistThumbs(){
+  const el=$('#assist-thumbs'); if(!el) return;
+  el.innerHTML=_assistImgs.map((u,i)=>`<div class="th"><img src="${u}"><button onclick="rmAssistPhoto(${i})">✕</button></div>`).join('');
+}
+window.addAssistPhotos=async files=>{
+  const msg=$('#assist-msg');
+  for(const f of [...(files||[])]){
+    if(_assistImgs.length>=3){ if(msg) msg.innerHTML='<div class="msg err">3 photos maximum.</div>'; break; }
+    if(!(f.type||'').startsWith('image/')) continue;
+    try{ _assistImgs.push(await _resizeImg(f)); }catch(e){}
+  }
+  renderAssistThumbs();
+};
+window.rmAssistPhoto=i=>{ _assistImgs.splice(i,1); renderAssistThumbs(); };
 window.assistAI=async()=>{
   const t=($('#assist-txt')?.value||'').trim(); const btn=$('#assist-btn'); const msg=$('#assist-msg');
-  if(!t){ if(msg) msg.innerHTML='<div class="msg err">Décris d\'abord les travaux.</div>'; $('#assist-txt')?.focus(); return; }
+  if(!t && !_assistImgs.length){ if(msg) msg.innerHTML='<div class="msg err">Décris les travaux ou ajoute une photo.</div>'; $('#assist-txt')?.focus(); return; }
   if(msg) msg.innerHTML=''; if(btn){ btn.disabled=true; btn.textContent='✨ Création du devis…'; }
   try{
-    const lines=await fetchAILines(t);
+    const lines=await fetchAILines(t,_assistImgs);
     if(!lines.length) throw new Error('Aucune ligne générée — reformule la description.');
+    _assistImgs=[];
     applyAILines(lines);
   }catch(e){
     if(msg) msg.innerHTML=`<div class="msg err">${esc(e.message||String(e))}</div>`;
@@ -2165,12 +2204,12 @@ function renderProTab(tab){
 }
 function useTemplate(key){const rows=PRO_TEMPLATES[key]||[];const lines=rows.map((r,i)=>({categorie:r[0],description:'',quantite:r[1],unite:r[2],prix_unitaire:r[3],montant:r[1]*r[3],ordre:i}));const prev=lines.map(x=>`<div class="pro-item"><span>${esc(x.categorie)}<br><small class="muted">${x.quantite} ${esc(x.unite)} × ${eur(x.prix_unitaire)}</small></span><b>${eur(x.montant)}</b></div>`).join('');$('#ai-preview').innerHTML=prev+`<div class="pro-actions"><button class="btn" onclick='applyAILines(${JSON.stringify(lines)})'>Utiliser dans un devis</button></div>`}
 function generateAIQuote(){const t=($('#ai-desc')?.value||'').toLowerCase();let key=t.includes('salle de bain')||t.includes('douche')||t.includes('baignoire')?'salle_de_bain':t.includes('placo')||t.includes('isolation')?'placo':'peinture';useTemplate(key)}
-async function fetchAILines(t){
+async function fetchAILines(t,images=[]){
   const r=await fetch(AI_FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.token||SUPABASE_KEY}`,'apikey':SUPABASE_KEY},body:JSON.stringify({
-    description:t, tva:(S.company&&S.company.tva_applicable?20:0),
+    description:t, images:(images||[]).slice(0,3), tva:(S.company&&S.company.tva_applicable?20:0),
     bibliotheque:(S.biblio||[]).map(b=>({designation:b.designation,unite:b.unite,prix_unitaire:b.prix_unitaire}))
   })});
-  const d=await r.json();
+  let d; try{ d=await r.json(); }catch(e){ throw new Error('Réponse illisible du serveur ('+r.status+').'); }
   if(d.error) throw new Error(d.error);
   return (d.lignes||[]).map((x,i)=>{ const forfait=(x.unite==='forfait'||!x.quantite); const q=forfait?1:(+x.quantite||1); const pu=+x.prix_unitaire||0; const inB=(S.biblio||[]).some(b=>Math.abs((+b.prix_unitaire||0)-pu)<0.005 && pu>0);
     const src = x.source==='bibliotheque' ? 'biblio' : (x.source==='estimation' ? 'ia' : (inB?'biblio':'ia'));
