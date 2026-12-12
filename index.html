@@ -1030,11 +1030,12 @@ function viewAccueil(){
       <h2>Assistant devis IA 🤖</h2>
       <p>Décris les travaux — l'IA rédige le devis avec tes prix de la bibliothèque.</p>
       <textarea class="inp" id="assist-txt" placeholder="Ex : rénovation salle de bain 8 m², dépose baignoire, douche italienne, carrelage murs et sol, peinture plafond…"></textarea>
-      <button class="btn" onclick="assistAI()">✨ Générer le devis avec l'IA</button>
+      <button class="btn" id="assist-btn" onclick="assistAI()">✨ Créer le devis avec l'IA</button>
+      <div id="assist-msg" style="margin-top:10px"></div>
     </div>
     <div class="section-label">Accès rapide</div>
     <div class="tiles">
-      <div class="tile" onclick="openAIDevis()" style="border-color:rgba(255,106,43,.5)"><div class="ic">${IC.ai}</div><div class="tt">Assistant IA</div><div class="ts">Devis depuis ton texte</div></div>
+      <div class="tile" onclick="openAIDevis()" style="border-color:rgba(255,106,43,.5)"><div class="ic">${IC.ai}</div><div class="tt">Assistant IA</div><div class="ts">Aperçu & modèles de devis</div></div>
       <div class="tile" onclick="go('chantiers')"><div class="ic">${IC.chantier}</div><div class="tt">Chantiers</div><div class="ts">Matériaux, heures, marge</div></div>
       <div class="tile" onclick="go('ouvriers')"><div class="ic">${IC.brigade}</div><div class="tt">Brigade</div><div class="ts">Équipe & heures par métier</div></div>
       <div class="tile" onclick="go('analyse')"><div class="ic">${IC.tresor}</div><div class="tt">Analyse</div><div class="ts">Coûts moyens & marges</div></div>
@@ -2102,7 +2103,19 @@ function openProStudio(){ $('#pro-studio').classList.remove('hidden'); renderPro
 function closeProStudio(){ $('#pro-studio').classList.add('hidden'); }
 window.openProStudio=openProStudio; window.closeProStudio=closeProStudio;
 window.openAIDevis=()=>{ $('#pro-studio').classList.remove('hidden'); document.querySelectorAll('.pro-tab').forEach(x=>x.classList.toggle('on',x.dataset.protab==='aidevis')); renderProTab('aidevis'); };
-window.assistAI=()=>{ const t=($('#assist-txt')?.value||'').trim(); openAIDevis(); setTimeout(()=>{ const ta=$('#ai-desc'); if(ta&&t){ ta.value=t; generateAIDevis(); } },80); };
+window.assistAI=async()=>{
+  const t=($('#assist-txt')?.value||'').trim(); const btn=$('#assist-btn'); const msg=$('#assist-msg');
+  if(!t){ if(msg) msg.innerHTML='<div class="msg err">Décris d\'abord les travaux.</div>'; $('#assist-txt')?.focus(); return; }
+  if(msg) msg.innerHTML=''; if(btn){ btn.disabled=true; btn.textContent='✨ Création du devis…'; }
+  try{
+    const lines=await fetchAILines(t);
+    if(!lines.length) throw new Error('Aucune ligne générée — reformule la description.');
+    applyAILines(lines);
+  }catch(e){
+    if(msg) msg.innerHTML=`<div class="msg err">${esc(e.message||String(e))}</div>`;
+    if(btn){ btn.disabled=false; btn.textContent="✨ Créer le devis avec l'IA"; }
+  }
+};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-protab]');if(b){document.querySelectorAll('.pro-tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderProTab(b.dataset.protab)}});
 function proTotal(d){return (d||[]).reduce((s,x)=>s+(+x.montant||(+x.quantite||0)*(+x.prix||0)),0)}
 function renderProTab(tab){
@@ -2124,6 +2137,15 @@ function renderProTab(tab){
 }
 function useTemplate(key){const rows=PRO_TEMPLATES[key]||[];const lines=rows.map((r,i)=>({categorie:r[0],description:'',quantite:r[1],unite:r[2],prix_unitaire:r[3],montant:r[1]*r[3],ordre:i}));const prev=lines.map(x=>`<div class="pro-item"><span>${esc(x.categorie)}<br><small class="muted">${x.quantite} ${esc(x.unite)} × ${eur(x.prix_unitaire)}</small></span><b>${eur(x.montant)}</b></div>`).join('');$('#ai-preview').innerHTML=prev+`<div class="pro-actions"><button class="btn" onclick='applyAILines(${JSON.stringify(lines)})'>Utiliser dans un devis</button></div>`}
 function generateAIQuote(){const t=($('#ai-desc')?.value||'').toLowerCase();let key=t.includes('salle de bain')||t.includes('douche')||t.includes('baignoire')?'salle_de_bain':t.includes('placo')||t.includes('isolation')?'placo':'peinture';useTemplate(key)}
+async function fetchAILines(t){
+  const r=await fetch(AI_FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.token||SUPABASE_KEY}`,'apikey':SUPABASE_KEY},body:JSON.stringify({
+    description:t, tva:(S.company&&S.company.tva_applicable?20:0),
+    bibliotheque:(S.biblio||[]).map(b=>({designation:b.designation,unite:b.unite,prix_unitaire:b.prix_unitaire}))
+  })});
+  const d=await r.json();
+  if(d.error) throw new Error(d.error);
+  return (d.lignes||[]).map((x,i)=>{ const forfait=(x.unite==='forfait'||!x.quantite); const q=forfait?1:(+x.quantite||1); const pu=+x.prix_unitaire||0; return {categorie:x.categorie||'',description:x.description||'',quantite:forfait?'':q,unite:x.unite||'forfait',prix_unitaire:pu,montant:Math.round(q*pu*100)/100,ordre:i}; });
+}
 async function generateAIDevis(){
   const t=($('#ai-desc')?.value||'').trim(); const prev=$('#ai-preview');
   if(!t){ prev.innerHTML='<p style="color:var(--bad)">Décris d\'abord les travaux.</p>'; return; }
@@ -2143,7 +2165,7 @@ async function generateAIDevis(){
 }
 function applyAILines(lines){
   ED={ numero:nextNum('DEV',S.devis), date:today(), client_id:'', newClient:'', newAddr:'', mat:'entreprise', notes:'',
-       descChantier:'', acompte:'', duree:'',
+       descChantier:'', acompte:'', duree:'', tva:(S.company&&S.company.tva_applicable?20:0),
        lignes:(lines||[]).map(x=>({categorie:x.categorie||'',description:x.description||'',quantite:x.quantite??'',unite:x.unite||'forfait',prix_unitaire:x.prix_unitaire??'',montant:x.montant??''})) };
   closeProStudio(); go('editor');
 }
