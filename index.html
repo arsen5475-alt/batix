@@ -1071,6 +1071,7 @@ function viewAccueil(){
         <button class="btn-photo" type="button" onclick="$('#assist-file').click()">📷 Photo</button>
         <input type="file" id="assist-file" accept="image/*" multiple hidden onchange="addAssistPhotos(this.files);this.value=''">
       </div>
+      <div id="assist-quota" style="margin-top:10px;font-size:12px;color:var(--faint);position:relative"></div>
       <div id="assist-msg" style="margin-top:10px"></div>
     </div>
     <div class="section-label">Accès rapide</div>
@@ -1088,6 +1089,7 @@ function viewAccueil(){
       <div class="tile" onclick="go('settings')"><div class="ic">${IC.co}</div><div class="tt">Mon entreprise</div><div class="ts">Infos & TVA</div></div>
     </div>`;
   renderAssistThumbs();
+  loadAIQuota();
 }
 window.assistCreate=()=>{
   const t=($('#assist-txt')?.value||'').trim();
@@ -2144,6 +2146,20 @@ function openProStudio(){ $('#pro-studio').classList.remove('hidden'); renderPro
 function closeProStudio(){ $('#pro-studio').classList.add('hidden'); }
 window.openProStudio=openProStudio; window.closeProStudio=closeProStudio;
 window.openAIDevis=()=>{ $('#pro-studio').classList.remove('hidden'); document.querySelectorAll('.pro-tab').forEach(x=>x.classList.toggle('on',x.dataset.protab==='aidevis')); renderProTab('aidevis'); };
+let _aiQuota=null;
+function renderAIQuota(){
+  const el=$('#assist-quota'); if(!el||!_aiQuota||!_aiQuota.limit) return;
+  const left=Math.max(0,_aiQuota.limit-_aiQuota.used);
+  el.innerHTML = left>0 ? `IA : <b>${_aiQuota.used}</b> / ${_aiQuota.limit} devis ce mois-ci` : `<span style="color:var(--bad)">Limite IA atteinte ce mois-ci (${_aiQuota.used}/${_aiQuota.limit})</span>`;
+}
+async function loadAIQuota(){
+  try{
+    const lim=+(S.company&&S.company.ai_limit_mensuel)||0; if(!lim) return;
+    const d=new Date(); const start=new Date(d.getFullYear(),d.getMonth(),1).toISOString();
+    const rows=await db('ai_usage',{query:`?select=id&company_id=eq.${S.company.id}&created_at=gte.${encodeURIComponent(start)}`});
+    _aiQuota={used:(rows||[]).length,limit:lim}; renderAIQuota();
+  }catch(e){}
+}
 let _assistImgs=[]; // data URLs JPEG réduites
 function _resizeImg(file,max=1280,q=0.8){
   return new Promise((res,rej)=>{
@@ -2210,6 +2226,7 @@ async function fetchAILines(t,images=[]){
     bibliotheque:(S.biblio||[]).map(b=>({designation:b.designation,unite:b.unite,prix_unitaire:b.prix_unitaire}))
   })});
   let d; try{ d=await r.json(); }catch(e){ throw new Error('Réponse illisible du serveur ('+r.status+').'); }
+  if(d.quota){ _aiQuota=d.quota; renderAIQuota(); }
   if(d.error) throw new Error(d.error);
   return (d.lignes||[]).map((x,i)=>{ const forfait=(x.unite==='forfait'||!x.quantite); const q=forfait?1:(+x.quantite||1); const pu=+x.prix_unitaire||0; const inB=(S.biblio||[]).some(b=>Math.abs((+b.prix_unitaire||0)-pu)<0.005 && pu>0);
     const src = x.source==='bibliotheque' ? 'biblio' : (x.source==='estimation' ? 'ia' : (inB?'biblio':'ia'));
