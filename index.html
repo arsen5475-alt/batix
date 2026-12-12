@@ -638,16 +638,40 @@ async function restoreSession(){
   }catch(e){ clearSession(); }
 }
 
-async function uploadFile(file){
+/* Fichiers : 'justificatifs' est PRIVÉ (reçus, photos de chantier = visibles seulement par l'entreprise),
+   'logos' est public (le logo apparaît sur les devis envoyés aux clients). */
+async function uploadFile(file,bucket='justificatifs'){
   const ext=(file.name.split('.').pop()||'jpg').toLowerCase();
   const path=`${S.company.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
-  const r=await fetch(`${SUPABASE_URL}/storage/v1/object/justificatifs/${path}`,{
+  const r=await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`,{
     method:'POST',
     headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${S.token}`,'Content-Type':file.type||'application/octet-stream','x-upsert':'true'},
     body:file
   });
-  if(!r.ok){ const t=await r.text().catch(()=>''); throw new Error('Envoi de la photo impossible — avez-vous lancé le SQL du stockage ? '+t.slice(0,120)); }
-  return `${SUPABASE_URL}/storage/v1/object/public/justificatifs/${path}`;
+  if(!r.ok){ const t=await r.text().catch(()=>''); throw new Error('Envoi du fichier impossible. '+t.slice(0,120)); }
+  if(bucket==='logos') return `${SUPABASE_URL}/storage/v1/object/public/logos/${path}`;
+  return `${SUPABASE_URL}/storage/v1/object/justificatifs/${path}`; // lien privé : affiché via surl()
+}
+
+/* Liens temporaires signés pour les fichiers privés */
+const _signed={}, _signTried=new Set();
+function _privPath(u){ if(!u||u.includes('/object/public/')) return null; const i=u.indexOf('/object/justificatifs/'); return i<0?null:u.slice(i+'/object/justificatifs/'.length); }
+function surl(u){ if(!u) return ''; return _privPath(u)===null ? u : (_signed[u]||''); }
+async function signAll(urls){
+  const todo=[...new Set(urls.filter(u=>_privPath(u)!==null && !_signed[u] && !_signTried.has(u)))];
+  if(!todo.length) return false;
+  todo.forEach(u=>_signTried.add(u));
+  try{
+    const r=await fetch(`${SUPABASE_URL}/storage/v1/object/sign/justificatifs`,{
+      method:'POST',
+      headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${S.token}`,'Content-Type':'application/json'},
+      body:JSON.stringify({expiresIn:21600,paths:todo.map(_privPath)})
+    });
+    if(!r.ok) return false;
+    const arr=await r.json();
+    (arr||[]).forEach(it=>{ if(!it||!it.signedURL) return; const u=todo.find(x=>_privPath(x)===it.path); if(u) _signed[u]=`${SUPABASE_URL}/storage/v1${it.signedURL}`; });
+    return true;
+  }catch(e){ return false; }
 }
 
 /* ---- AUTH UI ---- */
@@ -1276,11 +1300,13 @@ function viewDepenses(){
   const deps=S.depenses.filter(x=>x.devis_id===_depDevis);
   const hrs=S.heures.filter(x=>x.devis_id===_depDevis);
   const phs=S.photos.filter(x=>x.devis_id===_depDevis);
+  const _cur=_depDevis;
+  signAll([...deps.map(x=>x.justificatif_url),...phs.map(p=>p.url)].filter(Boolean)).then(ch=>{ if(ch && _depDevis===_cur) viewDepenses(); });
   const mat=deps.reduce((s,x)=>s+(+x.montant||0),0);
   const mo=hrs.reduce((s,x)=>s+(+x.heures||0)*(+x.taux_horaire||0),0);
   const totalH=hrs.reduce((s,x)=>s+(+x.heures||0),0);
   const total=+d.total||0; const marge=total-mat-mo; const av=+d.avancement||0;
-  const matRows=deps.length?deps.map(x=>`<div class="ch-row"><div><div class="nm">${esc(x.libelle)}${x.justificatif_url?` <a href="${esc(x.justificatif_url)}" target="_blank" style="color:var(--accent-soft);font-size:12px">🧾</a>`:''}</div><div class="mt">${fdate(x.date_depense)}</div></div><div class="amt">${eur(x.montant)}</div><button class="x" onclick="delDepense('${x.id}')">✕</button></div>`).join(''):`<div class="empty" style="padding:20px"><b>Aucun matériau</b></div>`;
+  const matRows=deps.length?deps.map(x=>`<div class="ch-row"><div><div class="nm">${esc(x.libelle)}${x.justificatif_url?` <a href="${esc(surl(x.justificatif_url))}" target="_blank" style="color:var(--accent-soft);font-size:12px">🧾</a>`:''}</div><div class="mt">${fdate(x.date_depense)}</div></div><div class="amt">${eur(x.montant)}</div><button class="x" onclick="delDepense('${x.id}')">✕</button></div>`).join(''):`<div class="empty" style="padding:20px"><b>Aucun matériau</b></div>`;
   const ouvOpts=(S.ouvriers||[]).map(o=>`<option value="${o.id}">${esc(o.nom)}</option>`).join('');
   const hrRows=hrs.length?hrs.map(x=>{
     const ov=(S.ouvriers||[]).find(o=>o.id===x.ouvrier_id);
@@ -1309,7 +1335,7 @@ function viewDepenses(){
   });
   const whoArr=Object.values(byWho).sort((a,b)=>b.c-a.c);
   const whoSummary=whoArr.length?`<div style="display:grid;gap:8px;margin-bottom:14px">${whoArr.map(v=>`<div class="ch-row"><div style="display:flex;align-items:center;gap:11px"><div class="ch-av" style="background:linear-gradient(135deg,hsl(${v.hue},60%,55%),hsl(${(v.hue+40)%360},58%,44%))">${esc(clientInitials(v.label))}</div><div><div class="nm">${esc(v.label)}</div><div class="mt">${v.h} h au total</div></div></div><div class="amt" style="font-size:16px;color:var(--accent-soft)">${eur(v.c)}</div><div></div></div>`).join('')}</div>`:'';
-  const gallery=phs.length?`<div class="photo-grid">${phs.map(p=>`<div class="photo-cell"><a href="${esc(p.url)}" target="_blank"><img src="${esc(p.url)}"></a><button class="photo-del" onclick="delPhoto('${p.id}')">✕</button></div>`).join('')}</div>`:`<div class="empty" style="padding:20px"><b>Aucune photo</b>Ajoutez des photos avant/après.</div>`;
+  const gallery=phs.length?`<div class="photo-grid">${phs.map(p=>`<div class="photo-cell"><a href="${esc(surl(p.url))}" target="_blank"><img src="${esc(surl(p.url))}"></a><button class="photo-del" onclick="delPhoto('${p.id}')">✕</button></div>`).join('')}</div>`:`<div class="empty" style="padding:20px"><b>Aucune photo</b>Ajoutez des photos avant/après.</div>`;
   $('#view').innerHTML=`
     <div class="sec-head"><h2>Chantier — ${esc(d.numero)}</h2><button class="btn ghost" onclick="go('chantiers')">← Retour</button></div>
     <p style="color:var(--muted);font-size:13px;margin:-6px 0 16px">Client : ${esc(d.clients?.nom||'—')}</p>
@@ -2044,7 +2070,7 @@ function viewSettings(){
       iban:$('#s-iban').value.trim()||null,bic:$('#s-bic').value.trim()||null,
       modes_paiement:$('#s-modes').value.trim()||null,assurance:$('#s-assur').value.trim()||null};
     const lf=$('#s-logo')&&$('#s-logo').files&&$('#s-logo').files[0];
-    if(lf){ try{ btn.textContent='Envoi du logo…'; body.logo_url=await uploadFile(lf); }catch(e){ $('#s-msg').innerHTML=`<div class="msg err">${esc(e.message)}</div>`; btn.disabled=false; btn.textContent='Enregistrer'; return; } }
+    if(lf){ try{ btn.textContent='Envoi du logo…'; body.logo_url=await uploadFile(lf,'logos'); }catch(e){ $('#s-msg').innerHTML=`<div class="msg err">${esc(e.message)}</div>`; btn.disabled=false; btn.textContent='Enregistrer'; return; } }
     try{
       const r=await db('companies',{method:'PATCH',query:`?id=eq.${c.id}`,prefer:'return=representation',body});
       S.company=r[0]; $('#w-co').textContent=S.company.nom;
