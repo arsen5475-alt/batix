@@ -63,6 +63,8 @@ label.fld span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px
 .inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
 .inp::placeholder{color:var(--faint)}
 textarea.inp{resize:vertical;min-height:64px}
+/* iPhone : un champ < 16px déclenche un zoom automatique qui reste après la saisie → on force 16px sur mobile */
+@media (max-width:820px){ input,select,textarea,.inp{font-size:16px!important} }
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px}
 .chip.brouillon{background:rgba(139,149,180,.16);color:var(--muted)}
 .chip.accepte{background:rgba(61,220,151,.15);color:var(--ok)}
