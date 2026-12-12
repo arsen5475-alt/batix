@@ -157,6 +157,12 @@ textarea.inp{resize:vertical;min-height:64px}
 .ligne{margin-bottom:10px}
 .ligne .del{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;height:42px;font-size:16px}
 .ligne .del:hover{border-color:var(--bad);color:var(--bad)}
+.ligne-meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:-2px}
+.ligne-meta:empty{display:none}
+.tag-ia{font-size:12px;color:#ffb44d;background:rgba(255,180,77,.1);border:1px solid rgba(255,180,77,.35);border-radius:999px;padding:3px 10px}
+.tag-ok{font-size:12px;color:var(--ok)}
+.btn-mini{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--accent-soft);cursor:pointer}
+.btn-mini:hover{border-color:var(--accent)}
 .tot-line{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
 .tot-line .lab{color:var(--muted);font-size:13px}
 .tot-line .val{font-family:'Space Grotesk';font-size:26px;font-weight:700;color:var(--accent-soft)}
@@ -945,9 +951,10 @@ function renderLignes(){
       <select class="inp" onchange="ED.lignes[${i}].unite=this.value;renderLignes()">
         ${['m²','ml','u','h','forfait'].map(u=>`<option ${l.unite===u?'selected':''}>${u}</option>`).join('')}
       </select>
-      <input class="inp" type="number" step="0.01" placeholder="P.U." value="${l.prix_unitaire??''}" ${forfait?'disabled':''} oninput="ED.lignes[${i}].prix_unitaire=this.value;updateAmt(${i})">
-      <input class="inp" id="m-${i}" type="number" step="0.01" placeholder="Montant" value="${l.montant??''}" ${forfait?'':'readonly'} oninput="ED.lignes[${i}].montant=this.value;calcTotal()">
+      <input class="inp" type="number" step="0.01" placeholder="P.U." value="${l.prix_unitaire??''}" ${forfait?'disabled':''} oninput="ED.lignes[${i}].prix_unitaire=this.value;ED.lignes[${i}].src='';updateAmt(${i});refreshMeta(${i})">
+      <input class="inp" id="m-${i}" type="number" step="0.01" placeholder="Montant" value="${l.montant??''}" ${forfait?'':'readonly'} oninput="ED.lignes[${i}].montant=this.value;ED.lignes[${i}].src='';calcTotal();refreshMeta(${i})">
       <button class="del" onclick="delLigne(${i})">×</button>
+      <div class="ligne-meta" id="meta-${i}">${lineMeta(l,i)}</div>
     </div>`;}).join('');
   calcTotal();
 }
@@ -959,6 +966,26 @@ window.updateAmt=i=>{
     const el=$('#m-'+i); if(el) el.value=l.montant;
   }
   calcTotal();
+};
+function _inBiblio(l){ const k=(l.categorie||'').trim().toLowerCase(); return !!k && (S.biblio||[]).some(b=>(b.designation||'').trim().toLowerCase()===k); }
+function lineMeta(l,i){
+  const price = l.unite==='forfait' ? +l.montant : +l.prix_unitaire;
+  let h='';
+  if(l.src==='ia') h+=`<span class="tag-ia" title="Ce prix n'est pas dans votre bibliothèque : estimation de l'IA">⚠️ Prix estimé par l'IA — à vérifier</span>`;
+  if(l._saved) h+=`<span class="tag-ok">✓ Ajouté à la bibliothèque</span>`;
+  else if((l.categorie||'').trim() && price>0 && !_inBiblio(l)) h+=`<button class="btn-mini" onclick="saveToBiblio(${i})">＋ Enregistrer ce prix dans la bibliothèque</button>`;
+  return h;
+}
+window.refreshMeta=i=>{ const el=$('#meta-'+i); if(el&&ED.lignes[i]) el.innerHTML=lineMeta(ED.lignes[i],i); };
+window.saveToBiblio=async i=>{
+  const l=ED.lignes[i]; if(!l) return;
+  const forfait=l.unite==='forfait';
+  const prix=forfait?(+l.montant||0):(+l.prix_unitaire||0);
+  try{
+    const r=await db('bibliotheque',{method:'POST',prefer:'return=representation',body:{company_id:S.company.id,type:'ouvrage',designation:(l.categorie||'').trim(),description:(l.description||'').trim()||null,unite:l.unite||'forfait',prix_unitaire:prix}});
+    if(r&&r[0]) (S.biblio=S.biblio||[]).push(r[0]);
+    l.src=''; l._saved=true; refreshMeta(i);
+  }catch(e){ const el=$('#meta-'+i); if(el) el.innerHTML+=`<span style="color:var(--bad);font-size:12px">Erreur : ${esc(e.message||String(e))}</span>`; }
 };
 window.addLigne=()=>{ED.lignes.push({categorie:'',description:'',quantite:'',unite:'m²',prix_unitaire:'',montant:''});renderLignes();};
 window.delLigne=i=>{ED.lignes.splice(i,1);if(!ED.lignes.length)ED.lignes.push({categorie:'',description:'',quantite:'',unite:'m²',prix_unitaire:'',montant:''});renderLignes();};
@@ -1020,6 +1047,7 @@ const IC={
   co:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="8" width="18" height="13" rx="1.5"/><path d="M8 8V5a2 2 0 012-2h4a2 2 0 012 2v3"/></svg>`,
   biblio:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5a2 2 0 012-2h12v18H6a2 2 0 01-2-2z"/><path d="M8 3v18"/></svg>`,
   chantier:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 21h18M6 21V9l6-4 6 4v12"/><path d="M9 21v-6h6v6"/></svg>`,
+  analyse:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20h16"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>`,
   tresor:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h3"/></svg>`,
   ai:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l1.6 3.9L17.5 8l-3.9 1.6L12 13l-1.6-3.4L6.5 8l3.9-1.1L12 3z"/><path d="M18 14l.8 2 .2.8 2 .8-2 .8-.2.8-.8 2-.8-2-.2-.8-2-.8 2-.8.2-.8.8-2z"/></svg>`,
   brigade:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0"/><path d="M16 5a3 3 0 010 6M21 20a6 6 0 00-4-5.6"/></svg>`
@@ -1038,7 +1066,7 @@ function viewAccueil(){
       <div class="tile" onclick="openAIDevis()" style="border-color:rgba(255,106,43,.5)"><div class="ic">${IC.ai}</div><div class="tt">Assistant IA</div><div class="ts">Aperçu & modèles de devis</div></div>
       <div class="tile" onclick="go('chantiers')"><div class="ic">${IC.chantier}</div><div class="tt">Chantiers</div><div class="ts">Matériaux, heures, marge</div></div>
       <div class="tile" onclick="go('ouvriers')"><div class="ic">${IC.brigade}</div><div class="tt">Brigade</div><div class="ts">Équipe & heures par métier</div></div>
-      <div class="tile" onclick="go('analyse')"><div class="ic">${IC.tresor}</div><div class="tt">Analyse</div><div class="ts">Coûts moyens & marges</div></div>
+      <div class="tile" onclick="go('analyse')"><div class="ic">${IC.analyse}</div><div class="tt">Analyse</div><div class="ts">Coûts moyens & marges</div></div>
       <div class="tile" onclick="go('compta')"><div class="ic">${IC.compta}</div><div class="tt">Comptabilité</div><div class="ts">Recettes, impayés, cotisations</div></div>
       <div class="tile" onclick="go('tresorerie')"><div class="ic">${IC.tresor}</div><div class="tt">Trésorerie</div><div class="ts">Ce qui doit rentrer</div></div>
       <div class="tile" onclick="go('factures')"><div class="ic">${IC.fac}</div><div class="tt">Factures</div><div class="ts">Suivi des paiements</div></div>
@@ -2144,29 +2172,26 @@ async function fetchAILines(t){
   })});
   const d=await r.json();
   if(d.error) throw new Error(d.error);
-  return (d.lignes||[]).map((x,i)=>{ const forfait=(x.unite==='forfait'||!x.quantite); const q=forfait?1:(+x.quantite||1); const pu=+x.prix_unitaire||0; return {categorie:x.categorie||'',description:x.description||'',quantite:forfait?'':q,unite:x.unite||'forfait',prix_unitaire:pu,montant:Math.round(q*pu*100)/100,ordre:i}; });
+  return (d.lignes||[]).map((x,i)=>{ const forfait=(x.unite==='forfait'||!x.quantite); const q=forfait?1:(+x.quantite||1); const pu=+x.prix_unitaire||0; const inB=(S.biblio||[]).some(b=>Math.abs((+b.prix_unitaire||0)-pu)<0.005 && pu>0);
+    const src = x.source==='bibliotheque' ? 'biblio' : (x.source==='estimation' ? 'ia' : (inB?'biblio':'ia'));
+    return {categorie:x.categorie||'',description:x.description||'',quantite:forfait?'':q,unite:forfait?'forfait':(x.unite||'forfait'),prix_unitaire:forfait?'':pu,montant:forfait?pu:Math.round(q*pu*100)/100,ordre:i,src}; });
 }
 async function generateAIDevis(){
   const t=($('#ai-desc')?.value||'').trim(); const prev=$('#ai-preview');
   if(!t){ prev.innerHTML='<p style="color:var(--bad)">Décris d\'abord les travaux.</p>'; return; }
   prev.innerHTML='<p style="color:var(--accent-soft)">✨ Génération en cours… (quelques secondes)</p>';
   try{
-    const r=await fetch(AI_FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.token||SUPABASE_KEY}`,'apikey':SUPABASE_KEY},body:JSON.stringify({
-      description:t, tva:(S.company&&S.company.tva_applicable?20:0),
-      bibliotheque:(S.biblio||[]).map(b=>({designation:b.designation,unite:b.unite,prix_unitaire:b.prix_unitaire}))
-    })});
-    const d=await r.json();
-    if(d.error){ prev.innerHTML=`<div class="msg err">${esc(d.error)}</div>`; return; }
-    const lines=(d.lignes||[]).map((x,i)=>{ const forfait=(x.unite==='forfait'||!x.quantite); const q=forfait?1:(+x.quantite||1); const pu=+x.prix_unitaire||0; return {categorie:x.categorie||'',description:x.description||'',quantite:forfait?'':q,unite:x.unite||'forfait',prix_unitaire:forfait?'':pu,montant:forfait?pu:Math.round(q*pu*100)/100,ordre:i}; });
+    let lines;
+    try{ lines=await fetchAILines(t); }catch(err){ prev.innerHTML=`<div class="msg err">${esc(err.message||String(err))}</div>`; return; }
     if(!lines.length){ prev.innerHTML='<p style="color:var(--muted)">Aucune ligne générée — reformule la description.</p>'; return; }
     const total=lines.reduce((s,x)=>s+(+x.montant||0),0);
-    prev.innerHTML=lines.map(x=>`<div class="pro-item"><span><b>${esc(x.categorie)}</b>${x.description?'<br><small class="muted">'+esc(x.description)+'</small>':''}</span><b>${eur(x.montant)}</b></div>`).join('')+`<div style="text-align:right;margin-top:10px;font-family:'Space Grotesk';font-weight:700;font-size:17px">Total : ${eur(total)}</div><div class="pro-actions"><button class="btn" onclick='applyAILines(${JSON.stringify(lines)})'>Utiliser dans un devis</button></div>`;
+    prev.innerHTML=lines.map(x=>`<div class="pro-item"><span><b>${esc(x.categorie)}</b>${x.src==='ia'?' <span class="tag-ia">⚠️ estimé IA</span>':''}${x.description?'<br><small class="muted">'+esc(x.description)+'</small>':''}</span><b>${eur(x.montant)}</b></div>`).join('')+`<div style="text-align:right;margin-top:10px;font-family:'Space Grotesk';font-weight:700;font-size:17px">Total : ${eur(total)}</div><div class="pro-actions"><button class="btn" onclick='applyAILines(${JSON.stringify(lines)})'>Utiliser dans un devis</button></div>`;
   }catch(e){ prev.innerHTML=`<div class="msg err">Erreur : ${esc(String(e))}. Vérifie la fonction ai-devis et le secret ANTHROPIC_API_KEY.</div>`; }
 }
 function applyAILines(lines){
   ED={ numero:nextNum('DEV',S.devis), date:today(), client_id:'', newClient:'', newAddr:'', mat:'entreprise', notes:'',
        descChantier:'', acompte:'', duree:'', tva:(S.company&&S.company.tva_applicable?20:0),
-       lignes:(lines||[]).map(x=>({categorie:x.categorie||'',description:x.description||'',quantite:x.quantite??'',unite:x.unite||'forfait',prix_unitaire:x.prix_unitaire??'',montant:x.montant??''})) };
+       lignes:(lines||[]).map(x=>({categorie:x.categorie||'',description:x.description||'',quantite:x.quantite??'',unite:x.unite||'forfait',prix_unitaire:x.prix_unitaire??'',montant:x.montant??'',src:x.src||''})) };
   closeProStudio(); go('editor');
 }
 async function copyProIdx(i){ const t=(window._relances||[])[i]||''; try{await navigator.clipboard.writeText(t);alert('Message copié.')}catch(e){prompt('Copie le message :',t)} }
