@@ -688,7 +688,7 @@ window.exportCompta=()=>{
   const rows=[['Type','Numéro / Libellé','Client / Chantier','Date','Montant EUR']];
   S.factures.forEach(f=>rows.push(['Facture '+(f.statut==='payee'?'payée':'à encaisser'),f.numero||'',(f.clients&&f.clients.nom)||'',f.date_facture||'',(+f.total||0).toFixed(2)]));
   S.depenses.forEach(x=>{const dv=S.devis.find(d=>d.id===x.devis_id);rows.push(['Dépense',x.libelle||'',dv?dv.numero:'Sans chantier',x.date_depense||'','-'+(+x.montant||0).toFixed(2)]);});
-  (S.heures||[]).forEach(x=>{const dv=S.devis.find(d=>d.id===x.devis_id);rows.push(["Main d'oeuvre",(x.description||'Heures')+' ('+(+x.heures||0)+'h x '+(+x.taux_horaire||0)+')',dv?dv.numero:'',x.date_h||'','-'+((+x.heures||0)*(+x.taux_horaire||0)).toFixed(2)]);});
+  (S.heures||[]).forEach(x=>{const dv=S.devis.find(d=>d.id===x.devis_id);rows.push(["Main d'oeuvre",(x.description||"Main d'oeuvre")+' ('+(+x.heures||0)+UNITS[uRow(x)].s+' x '+(+x.taux_horaire||0)+')',dv?dv.numero:'',x.date_h||'','-'+((+x.heures||0)*(+x.taux_horaire||0)).toFixed(2)]);});
   const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
   dlFile('batix-comptabilite-'+today()+'.csv',csv,'text/csv;charset=utf-8');
 };
@@ -1485,12 +1485,12 @@ window.delDepenseC=async(id)=>{
 function viewAnalyse(){
   const hrs=S.heures||[];
   const met={};
-  hrs.forEach(x=>{ const k=x.metier||'Autre'; const c=(+x.heures||0)*(+x.taux_horaire||0); (met[k]=met[k]||{h:0,c:0,n:0}); met[k].h+=(+x.heures||0); met[k].c+=c; met[k].n++; });
+  hrs.forEach(x=>{ const k=x.metier||'Autre'; const c=(+x.heures||0)*(+x.taux_horaire||0); (met[k]=met[k]||{h:0,c:0,n:0,items:[]}); met[k].h+=(+x.heures||0); met[k].c+=c; met[k].n++; met[k].items.push(x); });
   const metArr=Object.entries(met).sort((a,b)=>b[1].c-a[1].c);
   const totH=metArr.reduce((s,[,v])=>s+v.h,0)||1;
   const metRows=metArr.length?metArr.map(([k,v])=>{
     const hue=clientHue(k); const pct=Math.round(v.h/totH*100);
-    return `<div class="ch-row" style="grid-template-columns:auto 1fr auto"><div class="ch-av" style="width:30px;height:30px;background:hsl(${hue},55%,50%)"></div><div><div class="nm">${esc(k)}</div><div class="mt">${v.h} h · ${v.n} saisie(s) · ${pct}% du temps</div><div style="height:6px;background:var(--bg-2);border-radius:20px;overflow:hidden;margin-top:6px;max-width:220px"><div style="height:100%;width:${pct}%;background:hsl(${hue},55%,50%)"></div></div></div><div class="amt">${eur(v.c)}</div></div>`;
+    return `<div class="ch-row" style="grid-template-columns:auto 1fr auto"><div class="ch-av" style="width:30px;height:30px;background:hsl(${hue},55%,50%)"></div><div><div class="nm">${esc(k)}</div><div class="mt">${qtySum(v.items)} · ${v.n} saisie(s) · ${pct}% du temps</div><div style="height:6px;background:var(--bg-2);border-radius:20px;overflow:hidden;margin-top:6px;max-width:220px"><div style="height:100%;width:${pct}%;background:hsl(${hue},55%,50%)"></div></div></div><div class="amt">${eur(v.c)}</div></div>`;
   }).join(''):`<div class="empty" style="padding:20px"><b>Pas encore de données</b>Saisis des heures dans les chantiers.</div>`;
 
   const rows=S.devis.map(d=>{ const n=chantierNums(d); const pct=n.total?Math.round(n.marge/n.total*100):0; return {d,n,pct}; }).filter(r=>r.n.mat>0||r.n.mo>0).sort((a,b)=>b.pct-a.pct);
@@ -1510,7 +1510,7 @@ function viewAnalyse(){
       <div class="stat"><div class="k">Marge moyenne</div><div class="v num accent">${margeMoy}%</div><div class="sub">sur ${rows.length} chantier(s)</div></div>
       <div class="stat"><div class="k">Part matériaux</div><div class="v num">${Math.round(totMat/totDevis*100)}%</div><div class="sub">du CA chiffré</div></div>
       <div class="stat"><div class="k">Part main d'œuvre</div><div class="v num">${Math.round(totMO/totDevis*100)}%</div><div class="sub">du CA chiffré</div></div>
-      <div class="stat"><div class="k">Heures totales</div><div class="v num">${Math.round(totH)} h</div><div class="sub">toute la brigade</div></div>
+      <div class="stat"><div class="k">Temps total</div><div class="v num" style="font-size:20px">${qtySum(S.heures||[])}</div><div class="sub">toute la brigade</div></div>
     </div>
     <div class="panel ch-panel"><h3><span class="ci">👷</span> Temps &amp; coût par métier</h3><div style="margin-top:8px">${metRows}</div></div>
     <div class="panel ch-panel"><h3><span class="ci">📊</span> Marge réelle par chantier</h3><div style="margin-top:8px">${chRows}</div>
@@ -1518,6 +1518,14 @@ function viewAnalyse(){
     </div>`;
 }
 
+/* ---- Unités de paie : heure / jour / mois ---- */
+const UNITS={heure:{s:'h',l:'Heures',r:'€/h',p:"À l'heure"},jour:{s:'j',l:'Jours',r:'€/jour',p:'À la journée'},mois:{s:'mois',l:'Mois',r:'€/mois',p:'Au mois (salaire fixe)'}};
+function uDef(){ const u=S.company&&S.company.unite_paie_defaut; return UNITS[u]?u:'heure'; }
+function uOuv(o){ return (o&&UNITS[o.unite_paie])?o.unite_paie:uDef(); }
+function uRow(x){ if(x&&UNITS[x.unite]) return x.unite; const o=(S.ouvriers||[]).find(v=>v.id===(x&&x.ouvrier_id)); return uOuv(o); }
+function qtyU(q,u){ return `${(+q||0).toLocaleString('fr-FR')} ${UNITS[u].s}`; }
+function qtySum(list){ const m={}; (list||[]).forEach(x=>{ const u=uRow(x); m[u]=(m[u]||0)+(+x.heures||0); }); const out=Object.entries(m).map(([u,q])=>qtyU(q,u)).join(' · '); return out||'0'; }
+function perU(u){ return UNITS[u].r.replace('€',''); }
 function viewOuvriers(){
   const cards=S.ouvriers.length?S.ouvriers.map(o=>{
     const h=clientHue(o.nom||''); const hh=(S.heures||[]).filter(x=>x.ouvrier_id===o.id);
@@ -1528,7 +1536,7 @@ function viewOuvriers(){
       <div class="cl-top"><div class="cl-ava" style="background:linear-gradient(135deg,hsl(${h},60%,55%),hsl(${(h+40)%360},58%,44%))">${esc(clientInitials(o.nom))}</div>
         <div style="flex:1;min-width:0"><div class="cl-name">${esc(o.nom)}</div><span class="muted" style="font-size:12px">${esc(o.metier||'')}</span></div>
         <span class="cl-badge ${reste>0.5?'bad':'ok'}">${reste>0.5?eur(reste)+' dû':'À jour'}</span></div>
-      <div class="cl-stats"><div><b>${eur(o.taux_horaire)}</b><span>€ / heure</span></div><div><b>${th}</b><span>heures</span></div><div><b>${eur(co)}</b><span>coût total</span></div></div>
+      <div class="cl-stats"><div><b>${eur(o.taux_horaire)}</b><span>${UNITS[uOuv(o)].r}</span></div><div><b>${qtySum(hh)}</b><span>travaillé</span></div><div><b>${eur(co)}</b><span>coût total</span></div></div>
       <div class="cl-actions"><button class="btn sm" onclick="event.stopPropagation();ouvrierFiche('${o.id}')">Fiche paie</button><button class="btn ghost sm" onclick="event.stopPropagation();editOuvrier('${o.id}')">Modifier</button><button class="btn ghost sm" onclick="event.stopPropagation();delOuvrier('${o.id}')">Suppr.</button></div>
     </div>`;
   }).join(''):`<div class="empty" style="grid-column:1/-1"><b>Aucun ouvrier</b>Ajoute ton équipe pour suivre qui fait quoi sur chaque chantier.</div>`;
@@ -1547,10 +1555,10 @@ window.ouvrierFiche=(id)=>{
     const gC=list.reduce((s,x)=>s+(+x.heures||0)*(+x.taux_horaire||0),0);
     const hue=clientHue(dv?dv.numero:'sans');
     const title=dv?`${esc(dv.numero)} — ${esc(dv.clients?.nom||'')}`:'Sans chantier';
-    const rows=list.slice().sort((a,b)=>(b.date_h||'').localeCompare(a.date_h||'')).map(x=>`<div class="ch-row" style="grid-template-columns:1fr auto auto"><div><div class="nm">${fdate(x.date_h)}</div><div class="mt">${x.metier?esc(x.metier)+' · ':''}${x.description?esc(x.description)+' · ':''}${(+x.heures||0)} h × ${eur(x.taux_horaire)}</div></div><div class="amt">${eur((+x.heures||0)*(+x.taux_horaire||0))}</div><div></div></div>`).join('');
+    const rows=list.slice().sort((a,b)=>(b.date_h||'').localeCompare(a.date_h||'')).map(x=>`<div class="ch-row" style="grid-template-columns:1fr auto auto"><div><div class="nm">${fdate(x.date_h)}</div><div class="mt">${x.metier?esc(x.metier)+' · ':''}${x.description?esc(x.description)+' · ':''}${qtyU(x.heures,uRow(x))} × ${eur(x.taux_horaire)}</div></div><div class="amt">${eur((+x.heures||0)*(+x.taux_horaire||0))}</div><div></div></div>`).join('');
     return `<div style="border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:rgba(255,255,255,.03);border-bottom:1px solid var(--line)">
-        <div style="display:flex;align-items:center;gap:11px"><div class="ch-av" style="background:linear-gradient(135deg,hsl(${hue},55%,52%),hsl(${(hue+40)%360},50%,42%))">${dv?esc((dv.numero||'').slice(-2)):'—'}</div><div><div class="nm">${title}</div><div class="mt">${gH} h</div></div></div>
+        <div style="display:flex;align-items:center;gap:11px"><div class="ch-av" style="background:linear-gradient(135deg,hsl(${hue},55%,52%),hsl(${(hue+40)%360},50%,42%))">${dv?esc((dv.numero||'').slice(-2)):'—'}</div><div><div class="nm">${title}</div><div class="mt">${qtySum(list)}</div></div></div>
         <div class="amt" style="font-size:16px">${eur(gC)}</div>
       </div>
       <div style="padding:10px 12px">${rows}</div>
@@ -1562,7 +1570,7 @@ window.ouvrierFiche=(id)=>{
   const paieRows=paies.length?paies.map(p=>`<div class="ch-row" style="grid-template-columns:1fr auto auto"><div><div class="nm">${eur(p.montant)}</div><div class="mt">${fdate(p.date_paie)}${p.note?' · '+esc(p.note):''}</div></div><div></div><button class="x" onclick="delPaie('${p.id}')">✕</button></div>`).join(''):`<div class="empty" style="padding:16px"><b>Aucun paiement</b></div>`;
   $('#view').innerHTML=`
     <div class="sec-head"><h2>Fiche paie — ${esc(o.nom)}</h2><button class="btn ghost" onclick="go('ouvriers')">← Retour</button></div>
-    <p style="color:var(--muted);font-size:13px;margin:-6px 0 16px">${esc(o.metier||'')} · ${eur(o.taux_horaire)}/h · ${totH} h · ${Object.keys(groups).length} chantier(s)</p>
+    <p style="color:var(--muted);font-size:13px;margin:-6px 0 16px">${esc(o.metier||'')} · ${eur(o.taux_horaire)}${perU(uOuv(o))} · ${qtySum(hrs)} · ${Object.keys(groups).length} chantier(s)</p>
     <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
       <div class="stat"><div class="k">Gagné (total)</div><div class="v num">${eur(totC)}</div></div>
       <div class="stat"><div class="k">Déjà payé</div><div class="v num" style="color:var(--ok)">${eur(paye)}</div><div class="sub">${paies.length} versement(s)</div></div>
@@ -1592,24 +1600,25 @@ window.editOuvrier=(id)=>{
   if(id){
     const hrs=(S.heures||[]).filter(x=>x.ouvrier_id===id).slice().sort((a,b)=>(b.date_h||'').localeCompare(a.date_h||''));
     const devOpts=S.devis.map(d=>`<option value="${d.id}">${esc(d.numero)} — ${esc(d.clients?.nom||'')}</option>`).join('');
-    const rows=hrs.length?hrs.map(x=>{ const dv=S.devis.find(d=>d.id===x.devis_id); return `<div class="ch-row" style="grid-template-columns:1fr auto auto"><div><div class="nm">${fdate(x.date_h)} · ${(+x.heures||0)} h</div><div class="mt">${dv?esc(dv.numero):'Sans chantier'}${x.description?' · '+esc(x.description):''} · ${eur(x.taux_horaire)}/h</div></div><div class="amt">${eur((+x.heures||0)*(+x.taux_horaire||0))}</div><button class="x" onclick="delHeureOuv('${x.id}','${id}')">✕</button></div>`;}).join(''):`<div class="empty" style="padding:16px"><b>Aucun jour saisi</b></div>`;
-    daysBlock=`<div class="panel ch-panel"><h3><span class="ci">📅</span> Jours / heures</h3>
+    const rows=hrs.length?hrs.map(x=>{ const dv=S.devis.find(d=>d.id===x.devis_id); return `<div class="ch-row" style="grid-template-columns:1fr auto auto"><div><div class="nm">${fdate(x.date_h)} · ${qtyU(x.heures,uRow(x))}</div><div class="mt">${dv?esc(dv.numero):'Sans chantier'}${x.description?' · '+esc(x.description):''} · ${eur(x.taux_horaire)}${perU(uRow(x))}</div></div><div class="amt">${eur((+x.heures||0)*(+x.taux_horaire||0))}</div><button class="x" onclick="delHeureOuv('${x.id}','${id}')">✕</button></div>`;}).join(''):`<div class="empty" style="padding:16px"><b>Aucun jour saisi</b></div>`;
+    daysBlock=`<div class="panel ch-panel"><h3><span class="ci">📅</span> Temps travaillé</h3>
       <div class="grid2"><label class="fld"><span>Chantier</span><select class="inp" id="od-dev"><option value="">— Choisir le chantier —</option>${devOpts}</select></label><label class="fld"><span>Date</span><input class="inp" id="od-date" type="date" value="${today()}"></label></div>
-      <div class="grid2"><label class="fld"><span>Heures</span><input class="inp" id="od-h" type="number" step="0.5" placeholder="Ex : 8"></label><label class="fld"><span>Détail (optionnel)</span><input class="inp" id="od-desc" placeholder="Ex : carrelage sol"></label></div>
-      <div class="editor-actions"><button class="btn" onclick="addHeureOuv('${id}')">+ Ajouter ce jour</button></div>
+      <div class="grid2"><label class="fld"><span>${UNITS[uOuv(o)].l}</span><input class="inp" id="od-h" type="number" step="0.5" placeholder="${uOuv(o)==='heure'?'Ex : 8':(uOuv(o)==='jour'?'Ex : 1':'Ex : 1')}"></label><label class="fld"><span>Détail (optionnel)</span><input class="inp" id="od-desc" placeholder="Ex : carrelage sol"></label></div>
+      <div class="editor-actions"><button class="btn" onclick="addHeureOuv('${id}')">+ Ajouter</button></div>
       <div style="margin-top:14px">${rows}</div>
     </div>`;
   }
   $('#view').innerHTML=`<div class="sec-head"><h2>${id?"Modifier l'ouvrier":'Nouvel ouvrier'}</h2><button class="btn ghost" onclick="go('ouvriers')">← Retour</button></div><div id="ov-msg"></div><div class="panel">
     <label class="fld"><span>Nom</span><input class="inp" id="ov-nom" value="${esc(o.nom||'')}" placeholder="Ex : Ivan"></label>
     <div class="grid2"><label class="fld"><span>Métier</span><select class="inp" id="ov-metier">${METIERS.map(m=>`<option ${o.metier===m?'selected':''}>${m}</option>`).join('')}</select></label>
-    <label class="fld"><span>Taux horaire (€)</span><input class="inp" id="ov-taux" type="number" step="0.5" value="${o.taux_horaire??''}" placeholder="Ex : 30"></label></div>
+    <label class="fld"><span>Payé</span><select class="inp" id="ov-unite" onchange="$('#ov-tl').textContent='Taux ('+UNITS[this.value].r+')'">${Object.entries(UNITS).map(([k,v])=>`<option value="${k}" ${uOuv(o)===k?'selected':''}>${v.p}</option>`).join('')}</select></label></div>
+    <label class="fld"><span id="ov-tl">Taux (${UNITS[uOuv(o)].r})</span><input class="inp" id="ov-taux" type="number" step="0.5" value="${o.taux_horaire??''}" placeholder="Ex : 120"></label>
     <div class="editor-actions"><button class="btn" id="ov-save">Enregistrer</button></div></div>
     ${daysBlock}`;
   $('#ov-save').onclick=async()=>{
     const nom=$('#ov-nom').value.trim(); if(!nom){$('#ov-msg').innerHTML='<div class="msg err">Le nom est requis.</div>';return;}
     const btn=$('#ov-save');btn.disabled=true;btn.textContent='…';
-    const body={nom,metier:$('#ov-metier').value,taux_horaire:parseFloat($('#ov-taux').value)||0};
+    const body={nom,metier:$('#ov-metier').value,taux_horaire:parseFloat($('#ov-taux').value)||0,unite_paie:$('#ov-unite').value};
     try{ if(id){const r=await db('ouvriers',{method:'PATCH',query:`?id=eq.${id}`,prefer:'return=representation',body});Object.assign(S.ouvriers.find(x=>x.id===id),r[0]);}
       else{body.company_id=S.company.id;const r=await db('ouvriers',{method:'POST',prefer:'return=representation',body});S.ouvriers.push(r[0]);}
       go('ouvriers'); }catch(e){$('#ov-msg').innerHTML=`<div class="msg err">${esc(e.message)}</div>`;btn.disabled=false;btn.textContent='Enregistrer';}
@@ -1619,13 +1628,13 @@ window.addHeureOuv=async(ouvrierId)=>{
   const o=S.ouvriers.find(x=>x.id===ouvrierId); if(!o)return;
   const devId=$('#od-dev').value, dt=$('#od-date').value||today(), hh=parseFloat($('#od-h').value)||0, desc=$('#od-desc').value.trim()||null;
   if(!devId){ $('#ov-msg').innerHTML='<div class="msg err">Choisissez le chantier.</div>'; window.scrollTo(0,0); return; }
-  if(!hh){ $('#ov-msg').innerHTML='<div class="msg err">Indiquez les heures.</div>'; window.scrollTo(0,0); return; }
-  try{ const r=await db('heures',{method:'POST',prefer:'return=representation',body:{company_id:S.company.id,devis_id:devId,ouvrier_id:ouvrierId,metier:o.metier||null,description:desc,date_h:dt,heures:hh,taux_horaire:+o.taux_horaire||0}}); S.heures.unshift(r[0]); editOuvrier(ouvrierId); }
+  if(!hh){ $('#ov-msg').innerHTML='<div class="msg err">Indiquez le temps travaillé.</div>'; window.scrollTo(0,0); return; }
+  try{ const r=await db('heures',{method:'POST',prefer:'return=representation',body:{company_id:S.company.id,devis_id:devId,ouvrier_id:ouvrierId,metier:o.metier||null,description:desc,date_h:dt,heures:hh,taux_horaire:+o.taux_horaire||0,unite:uOuv(o)}}); S.heures.unshift(r[0]); editOuvrier(ouvrierId); }
   catch(e){ $('#ov-msg').innerHTML=`<div class="msg err">${esc(e.message)}</div>`; }
 };
 window.delHeureOuv=async(id,ouvrierId)=>{ if(!confirm('Supprimer ce jour ?'))return; try{ await db('heures',{method:'DELETE',query:`?id=eq.${id}`}); S.heures=S.heures.filter(x=>x.id!==id); editOuvrier(ouvrierId); }catch(e){alert(e.message);} };
 window.delOuvrier=async(id)=>{ if(!confirm('Supprimer cet ouvrier ?'))return; try{ await db('ouvriers',{method:'DELETE',query:`?id=eq.${id}`}); S.ouvriers=S.ouvriers.filter(x=>x.id!==id); viewOuvriers(); }catch(e){alert(e.message);} };
-window.hrPickOuvrier=()=>{ const sel=$('#hr-ouv'); if(!sel)return; const opt=sel.options[sel.selectedIndex]; if(!opt||!opt.value)return; const taux=opt.getAttribute('data-taux'); const met=opt.getAttribute('data-metier'); if(taux&&+taux>0)$('#hr-t').value=+taux; if(met){ const ms=$('#hr-metier'); if(ms)[...ms.options].forEach(o=>{ if(o.text===met||o.value===met) ms.value=o.value; }); } };
+window.hrPickOuvrier=()=>{ const sel=$('#hr-ouv'); if(!sel)return; const opt=sel.options[sel.selectedIndex]; const uu=(opt&&opt.getAttribute('data-unite'))||uDef(); if($('#hr-hl')) $('#hr-hl').textContent=UNITS[uu].l; if($('#hr-tl')) $('#hr-tl').textContent='Taux ('+UNITS[uu].r+')'; if(!opt||!opt.value)return; const taux=opt.getAttribute('data-taux'); const met=opt.getAttribute('data-metier'); if(taux&&+taux>0)$('#hr-t').value=+taux; if(met){ const ms=$('#hr-metier'); if(ms)[...ms.options].forEach(o=>{ if(o.text===met||o.value===met) ms.value=o.value; }); } };
 
 function chantierNums(d){
   const mat=S.depenses.filter(x=>x.devis_id===d.id).reduce((s,x)=>s+(+x.montant||0),0);
@@ -1671,10 +1680,10 @@ function viewDepenses(){
     const who=ov?ov.nom:(x.metier||"Main d'œuvre");
     const hue=clientHue(who); const sub=[x.metier,x.description].filter(Boolean).join(' · ');
     const assign=(!ov&&(S.ouvriers||[]).length)?`<select class="inp" style="padding:5px 8px;font-size:11px;max-width:150px" onchange="assignHeure('${x.id}',this.value)"><option value="">↪ Attribuer à…</option>${ouvOpts}</select>`:'';
-    return `<div class="ch-row" style="grid-template-columns:1fr auto auto auto"><div style="display:flex;align-items:center;gap:11px"><div class="ch-av" style="background:linear-gradient(135deg,hsl(${hue},60%,55%),hsl(${(hue+40)%360},58%,44%))">${esc(clientInitials(who))}</div><div><div class="nm">${esc(who)}</div><div class="mt">${sub?esc(sub)+' · ':''}${(+x.heures||0)} h × ${eur(x.taux_horaire)} · ${fdate(x.date_h)}</div></div></div><div>${assign}</div><div class="amt">${eur((+x.heures||0)*(+x.taux_horaire||0))}</div><button class="x" onclick="delHeure('${x.id}')">✕</button></div>`;
+    return `<div class="ch-row" style="grid-template-columns:1fr auto auto auto"><div style="display:flex;align-items:center;gap:11px"><div class="ch-av" style="background:linear-gradient(135deg,hsl(${hue},60%,55%),hsl(${(hue+40)%360},58%,44%))">${esc(clientInitials(who))}</div><div><div class="nm">${esc(who)}</div><div class="mt">${sub?esc(sub)+' · ':''}${qtyU(x.heures,uRow(x))} × ${eur(x.taux_horaire)} · ${fdate(x.date_h)}</div></div></div><div>${assign}</div><div class="amt">${eur((+x.heures||0)*(+x.taux_horaire||0))}</div><button class="x" onclick="delHeure('${x.id}')">✕</button></div>`;
   }).join(''):`<div class="empty" style="padding:20px"><b>Aucune heure saisie</b></div>`;
-  const byMet={}; hrs.forEach(x=>{ const k=x.metier||'Autre'; const c=(+x.heures||0)*(+x.taux_horaire||0); (byMet[k]=byMet[k]||{h:0,c:0}); byMet[k].h+=(+x.heures||0); byMet[k].c+=c; });
-  const metierBreak=Object.keys(byMet).length?`<div class="metier-chips">${Object.entries(byMet).map(([k,v])=>`<span class="metier-chip"><span class="dot" style="background:hsl(${clientHue(k)},60%,55%)"></span><b>${esc(k)}</b> · ${v.h} h · ${eur(v.c)}</span>`).join('')}</div>`:'';
+  const byMet={}; hrs.forEach(x=>{ const k=x.metier||'Autre'; const c=(+x.heures||0)*(+x.taux_horaire||0); (byMet[k]=byMet[k]||{h:0,c:0,items:[]}); byMet[k].h+=(+x.heures||0); byMet[k].c+=c; byMet[k].items.push(x); });
+  const metierBreak=Object.keys(byMet).length?`<div class="metier-chips">${Object.entries(byMet).map(([k,v])=>`<span class="metier-chip"><span class="dot" style="background:hsl(${clientHue(k)},60%,55%)"></span><b>${esc(k)}</b> · ${qtySum(v.items)} · ${eur(v.c)}</span>`).join('')}</div>`:'';
   const byWho={};
   const _norm=s=>(s||'').toString().trim().toLowerCase();
   hrs.forEach(x=>{
@@ -1688,11 +1697,11 @@ function viewDepenses(){
     }
     const key=_norm(name);
     const c=(+x.heures||0)*(+x.taux_horaire||0);
-    (byWho[key]=byWho[key]||{label:name,h:0,c:0,hue:clientHue(name)});
-    byWho[key].h+=(+x.heures||0); byWho[key].c+=c;
+    (byWho[key]=byWho[key]||{label:name,h:0,c:0,hue:clientHue(name),items:[]});
+    byWho[key].h+=(+x.heures||0); byWho[key].c+=c; byWho[key].items.push(x);
   });
   const whoArr=Object.values(byWho).sort((a,b)=>b.c-a.c);
-  const whoSummary=whoArr.length?`<div style="display:grid;gap:8px;margin-bottom:14px">${whoArr.map(v=>`<div class="ch-row"><div style="display:flex;align-items:center;gap:11px"><div class="ch-av" style="background:linear-gradient(135deg,hsl(${v.hue},60%,55%),hsl(${(v.hue+40)%360},58%,44%))">${esc(clientInitials(v.label))}</div><div><div class="nm">${esc(v.label)}</div><div class="mt">${v.h} h au total</div></div></div><div class="amt" style="font-size:16px;color:var(--accent-soft)">${eur(v.c)}</div><div></div></div>`).join('')}</div>`:'';
+  const whoSummary=whoArr.length?`<div style="display:grid;gap:8px;margin-bottom:14px">${whoArr.map(v=>`<div class="ch-row"><div style="display:flex;align-items:center;gap:11px"><div class="ch-av" style="background:linear-gradient(135deg,hsl(${v.hue},60%,55%),hsl(${(v.hue+40)%360},58%,44%))">${esc(clientInitials(v.label))}</div><div><div class="nm">${esc(v.label)}</div><div class="mt">${qtySum(v.items)} au total</div></div></div><div class="amt" style="font-size:16px;color:var(--accent-soft)">${eur(v.c)}</div><div></div></div>`).join('')}</div>`:'';
   const gallery=phs.length?`<div class="photo-grid">${phs.map(p=>`<div class="photo-cell"><a href="${esc(surl(p.url))}" target="_blank"><img src="${esc(surl(p.url))}"></a><button class="photo-del" onclick="delPhoto('${p.id}')">✕</button></div>`).join('')}</div>`:`<div class="empty" style="padding:20px"><b>Aucune photo</b>Ajoutez des photos avant/après.</div>`;
   $('#view').innerHTML=`
     <div class="sec-head"><h2>Chantier — ${esc(d.numero)}</h2><button class="btn ghost" onclick="go('chantiers')">← Retour</button></div>
@@ -1700,7 +1709,7 @@ function viewDepenses(){
     <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
       <div class="stat"><div class="k">Devis</div><div class="v num">${eur(total)}</div></div>
       <div class="stat"><div class="k">Matériaux</div><div class="v num">${eur(mat)}</div></div>
-      <div class="stat"><div class="k">Main d'œuvre</div><div class="v num">${eur(mo)}</div><div class="sub">${totalH} h</div></div>
+      <div class="stat"><div class="k">Main d'œuvre</div><div class="v num">${eur(mo)}</div><div class="sub">${qtySum(hrs)}</div></div>
       <div class="stat"><div class="k">Marge nette</div><div class="v num" style="color:${marge>=0?'var(--ok)':'var(--bad)'}">${eur(marge)}</div><div class="sub">devis − matériaux − MO</div></div>
     </div>
     <div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>Avancement du chantier</b><span class="muted" id="av-val">${av}%</span></div>
@@ -1717,11 +1726,11 @@ function viewDepenses(){
     <div class="panel ch-panel">
       <h3><span class="ci">👷</span> Main d'œuvre — journal (qui fait quoi)</h3>
       <div class="grid2">
-        <label class="fld"><span>Ouvrier</span><select class="inp" id="hr-ouv" onchange="hrPickOuvrier()"><option value="">— Sans ouvrier —</option>${(S.ouvriers||[]).map(o=>`<option value="${o.id}" data-taux="${o.taux_horaire||0}" data-metier="${esc(o.metier||'')}">${esc(o.nom)}${o.metier?' ('+esc(o.metier)+')':''}</option>`).join('')}</select></label>
+        <label class="fld"><span>Ouvrier</span><select class="inp" id="hr-ouv" onchange="hrPickOuvrier()"><option value="">— Sans ouvrier —</option>${(S.ouvriers||[]).map(o=>`<option value="${o.id}" data-taux="${o.taux_horaire||0}" data-metier="${esc(o.metier||'')}" data-unite="${uOuv(o)}">${esc(o.nom)}${o.metier?' ('+esc(o.metier)+')':''}</option>`).join('')}</select></label>
         <label class="fld"><span>Métier / tâche</span><select class="inp" id="hr-metier">${METIERS.map(m=>`<option>${m}</option>`).join('')}</select></label>
       </div>
       <div class="grid2"><label class="fld"><span>Détail (optionnel)</span><input class="inp" id="hr-desc" placeholder="Ex : démolition mur cuisine"></label><label class="fld"><span>Date</span><input class="inp" id="hr-date" type="date" value="${today()}"></label></div>
-      <div class="grid2"><label class="fld"><span>Heures</span><input class="inp" id="hr-h" type="number" step="0.5" placeholder="0"></label><label class="fld"><span>Taux horaire (€)</span><input class="inp" id="hr-t" type="number" step="0.5" placeholder="Ex : 35" value="${S.company.taux_horaire||''}"></label></div>
+      <div class="grid2"><label class="fld"><span id="hr-hl">${UNITS[uDef()].l}</span><input class="inp" id="hr-h" type="number" step="0.5" placeholder="0"></label><label class="fld"><span id="hr-tl">Taux (${UNITS[uDef()].r})</span><input class="inp" id="hr-t" type="number" step="0.5" placeholder="Ex : 35" value="${S.company.taux_horaire||''}"></label></div>
       <div class="editor-actions"><button class="btn" id="hr-add" onclick="addHeure()">Ajouter au journal</button></div>
       ${whoArr.length?`<div style="margin-top:16px;font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;font-weight:600">À payer par ouvrier</div>${whoSummary}`:''}
       ${metierBreak}
@@ -1879,9 +1888,9 @@ window.setAvancement=async(id,val)=>{ try{ await db('devis',{method:'PATCH',quer
 window.addHeure=async()=>{
   const ouvrier_id=$('#hr-ouv')?.value||null, metier=$('#hr-metier')?.value||null;
   const desc=$('#hr-desc').value.trim(), dt=$('#hr-date').value||today(), h=parseFloat($('#hr-h').value)||0, t=parseFloat($('#hr-t').value)||0;
-  if(!h){ $('#dp-msg').innerHTML='<div class="msg err">Indiquez les heures.</div>'; return; }
+  if(!h){ $('#dp-msg').innerHTML='<div class="msg err">Indiquez le temps travaillé.</div>'; return; }
   const btn=$('#hr-add'); btn.disabled=true; btn.textContent='…';
-  try{ const r=await db('heures',{method:'POST',prefer:'return=representation',body:{company_id:S.company.id,devis_id:_depDevis,ouvrier_id:ouvrier_id||null,metier:metier||null,description:desc||null,date_h:dt,heures:h,taux_horaire:t}}); S.heures.unshift(r[0]); viewDepenses(); }
+  try{ const r=await db('heures',{method:'POST',prefer:'return=representation',body:{company_id:S.company.id,devis_id:_depDevis,ouvrier_id:ouvrier_id||null,metier:metier||null,description:desc||null,date_h:dt,heures:h,taux_horaire:t,unite:ouvrier_id?uOuv(S.ouvriers.find(o=>o.id===ouvrier_id)):uDef()}}); S.heures.unshift(r[0]); viewDepenses(); }
   catch(e){ $('#dp-msg').innerHTML=`<div class="msg err">${esc(e.message)}</div>`; btn.disabled=false; btn.textContent='Ajouter au journal'; }
 };
 window.delHeure=async(id)=>{ try{ await db('heures',{method:'DELETE',query:`?id=eq.${id}`}); S.heures=S.heures.filter(x=>x.id!==id); viewDepenses(); }catch(e){} };
@@ -2562,6 +2571,8 @@ function viewSettings(){
           <option value="entreprise" ${c.materiel_defaut!=='client'?'selected':''}>L'entreprise (fourniture et pose)</option>
           <option value="client" ${c.materiel_defaut==='client'?'selected':''}>Le client (main d'œuvre / pose seule)</option>
         </select></label>
+      <label class="fld"><span>Paie des ouvriers par défaut</span>
+        <select class="inp" id="s-upaie">${Object.entries(UNITS).map(([k,v])=>`<option value="${k}" ${uDef()===k?'selected':''}>${v.p}</option>`).join('')}</select></label>
       <label class="fld"><span>Taux horaire main d'œuvre (€/h) — pour les coûts & marges</span><input class="inp" id="s-th" type="number" step="0.5" value="${c.taux_horaire!=null?c.taux_horaire:''}" placeholder="Ex : 35"></label>
       <div class="grid2">
         <label class="fld"><span>RCS / mentions</span><input class="inp" id="s-rcs" placeholder="Ex : RCS Marseille 850 263 989" value="${esc(c.rcs||'')}"></label>
@@ -2582,6 +2593,7 @@ function viewSettings(){
       taux_cotisation:parseFloat($('#s-taux').value)||0,
       taux_horaire:parseFloat($('#s-th').value)||0,
       materiel_defaut:$('#s-mat').value,
+      unite_paie_defaut:$('#s-upaie').value,
       rcs:$('#s-rcs').value.trim()||null,titulaire_compte:$('#s-titul').value.trim()||null,
       iban:$('#s-iban').value.trim()||null,bic:$('#s-bic').value.trim()||null,
       modes_paiement:$('#s-modes').value.trim()||null,assurance:$('#s-assur').value.trim()||null};
@@ -2833,7 +2845,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-21-1622';
+const BATIX_VERSION='2026-12-21-1800';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
