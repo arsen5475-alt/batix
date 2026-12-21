@@ -972,8 +972,16 @@ window.delDevis = async (id)=>{
 
 /* ---- EDITOR ---- */
 let ED=null;
+function matDefaut(){ return (S.company&&S.company.materiel_defaut==='client')?'client':'entreprise'; }
+// Détecte dans la description si le client fournit le matériel ; sinon réglage de l'entreprise
+function detectMat(txt){
+  const t=(txt||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(/(materi\w*|fournitures?|carrelage|peinture|produits?)\s+(fourni|apporte|achete)s?\s+par\s+le\s+client|client\s+(fournit|fourni|apporte|achete)|fourniture\s+(client|par le client)|hors\s+fournitures?|sans\s+(le\s+)?materi|main[\s-]d.?\s?oeuvre\s+seule|pose\s+seule|uniquement\s+(la\s+)?(pose|main)|materiel\s+client|клиент\s+(сам\s+)?(купит|покупает|дает|даёт|предоставляет)|материал\s+клиента|без\s+материал/.test(t)) return 'client';
+  if(/(fourniture\s+et\s+pose|materiel\s+(compris|inclus)|avec\s+(le\s+)?materiel|fourni\s+par\s+(l.?)?entreprise|с\s+материалом|наш\s+материал)/.test(t)) return 'entreprise';
+  return matDefaut();
+}
 window.newDevis = ()=>{
-  ED={ numero:nextNum('DEV',S.devis), date:today(), client_id:'', newClient:'', newAddr:'', mat:'entreprise', notes:'',
+  ED={ numero:nextNum('DEV',S.devis), date:today(), client_id:'', newClient:'', newAddr:'', mat:matDefaut(), notes:'',
        descChantier:'', acompte:'', duree:'', tva:(S.company&&S.company.tva_applicable?20:0),
        lignes:[{categorie:'',description:'',quantite:'',unite:'m²',prix_unitaire:'',montant:''}] };
   go('editor');
@@ -2192,6 +2200,11 @@ function viewSettings(){
           <option value="true" ${c.tva_applicable?'selected':''}>TVA applicable</option>
         </select></label>
       <label class="fld"><span>Taux de cotisations (%) — pour la Comptabilité</span><input class="inp" id="s-taux" type="number" step="0.1" value="${c.taux_cotisation!=null?c.taux_cotisation:21.2}"></label>
+      <label class="fld"><span>Matériel fourni par (par défaut sur les nouveaux devis)</span>
+        <select class="inp" id="s-mat">
+          <option value="entreprise" ${c.materiel_defaut!=='client'?'selected':''}>L'entreprise (fourniture et pose)</option>
+          <option value="client" ${c.materiel_defaut==='client'?'selected':''}>Le client (main d'œuvre / pose seule)</option>
+        </select></label>
       <label class="fld"><span>Taux horaire main d'œuvre (€/h) — pour les coûts & marges</span><input class="inp" id="s-th" type="number" step="0.5" value="${c.taux_horaire!=null?c.taux_horaire:''}" placeholder="Ex : 35"></label>
       <div class="grid2">
         <label class="fld"><span>RCS / mentions</span><input class="inp" id="s-rcs" placeholder="Ex : RCS Marseille 850 263 989" value="${esc(c.rcs||'')}"></label>
@@ -2211,6 +2224,7 @@ function viewSettings(){
       telephone:$('#s-tel').value.trim(),email:$('#s-mail').value.trim(),tva_applicable:$('#s-tva').value==='true',
       taux_cotisation:parseFloat($('#s-taux').value)||0,
       taux_horaire:parseFloat($('#s-th').value)||0,
+      materiel_defaut:$('#s-mat').value,
       rcs:$('#s-rcs').value.trim()||null,titulaire_compte:$('#s-titul').value.trim()||null,
       iban:$('#s-iban').value.trim()||null,bic:$('#s-bic').value.trim()||null,
       modes_paiement:$('#s-modes').value.trim()||null,assurance:$('#s-assur').value.trim()||null};
@@ -2282,7 +2296,7 @@ window.assistAI=async()=>{
     const lines=await fetchAILines(t,_assistImgs);
     if(!lines.length) throw new Error('Aucune ligne générée — reformule la description.');
     _assistImgs=[];
-    applyAILines(lines);
+    applyAILines(lines,t);
   }catch(e){
     if(msg) msg.innerHTML=`<div class="msg err">${esc(e.message||String(e))}</div>`;
     if(btn){ btn.disabled=false; btn.textContent="✨ Créer le devis avec l'IA"; }
@@ -2330,12 +2344,12 @@ async function generateAIDevis(){
     try{ lines=await fetchAILines(t); }catch(err){ prev.innerHTML=`<div class="msg err">${esc(err.message||String(err))}</div>`; return; }
     if(!lines.length){ prev.innerHTML='<p style="color:var(--muted)">Aucune ligne générée — reformule la description.</p>'; return; }
     const total=lines.reduce((s,x)=>s+(+x.montant||0),0);
-    prev.innerHTML=lines.map(x=>`<div class="pro-item"><span><b>${esc(x.categorie)}</b>${x.src==='ia'?' <span class="tag-ia">⚠️ estimé IA</span>':''}${x.description?'<br><small class="muted">'+esc(x.description)+'</small>':''}</span><b>${eur(x.montant)}</b></div>`).join('')+`<div style="text-align:right;margin-top:10px;font-family:'Space Grotesk';font-weight:700;font-size:17px">Total : ${eur(total)}</div><div class="pro-actions"><button class="btn" onclick='applyAILines(${JSON.stringify(lines)})'>Utiliser dans un devis</button></div>`;
+    prev.innerHTML=lines.map(x=>`<div class="pro-item"><span><b>${esc(x.categorie)}</b>${x.src==='ia'?' <span class="tag-ia">⚠️ estimé IA</span>':''}${x.description?'<br><small class="muted">'+esc(x.description)+'</small>':''}</span><b>${eur(x.montant)}</b></div>`).join('')+`<div style="text-align:right;margin-top:10px;font-family:'Space Grotesk';font-weight:700;font-size:17px">Total : ${eur(total)}</div><div class="pro-actions"><button class="btn" onclick='applyAILines(${JSON.stringify(lines)},${JSON.stringify(t).replace(/'/g,"\\u0027")})'>Utiliser dans un devis</button></div>`;
   }catch(e){ prev.innerHTML=`<div class="msg err">Erreur : ${esc(String(e))}. Vérifie la fonction ai-devis et le secret ANTHROPIC_API_KEY.</div>`; }
 }
-function applyAILines(lines){
-  ED={ numero:nextNum('DEV',S.devis), date:today(), client_id:'', newClient:'', newAddr:'', mat:'entreprise', notes:'',
-       descChantier:'', acompte:'', duree:'', tva:(S.company&&S.company.tva_applicable?20:0),
+function applyAILines(lines,desc){
+  ED={ numero:nextNum('DEV',S.devis), date:today(), client_id:'', newClient:'', newAddr:'', mat:detectMat(desc), notes:'',
+       descChantier:desc||'', acompte:'', duree:'', tva:(S.company&&S.company.tva_applicable?20:0),
        lignes:(lines||[]).map(x=>({categorie:x.categorie||'',description:x.description||'',quantite:x.quantite??'',unite:x.unite||'forfait',prix_unitaire:x.prix_unitaire??'',montant:x.montant??'',src:x.src||''})) };
   closeProStudio(); go('editor');
 }
