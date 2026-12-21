@@ -504,6 +504,20 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
   #app .who .co{display:block!important;text-align:left}
   #view{max-width:1100px;margin:0 auto;padding-top:24px}
 }
+
+/* === Démarrage guidé === */
+.onb{margin:0 0 16px;padding:16px;border:1px solid rgba(255,106,43,.45);border-radius:16px;background:linear-gradient(160deg,rgba(255,106,43,.10),rgba(255,106,43,.02))}
+.onb-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.onb-h b{display:block;font-family:'Space Grotesk';font-size:17px} .onb-h span{color:var(--muted);font-size:12.5px}
+.onb-x{background:none;border:none;color:var(--faint);font-size:16px;cursor:pointer}
+.onb-bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:12px 0 10px}.onb-bar div{height:100%;background:var(--accent);border-radius:6px}
+.onb-s{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--line)}
+.onb-s .n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;border:1px solid var(--line);color:var(--muted)}
+.onb-s.cur .n{border-color:var(--accent);color:var(--accent)}
+.onb-s.ok .n{background:var(--ok);border-color:var(--ok);color:#0a0e1c}
+.onb-s.ok .t{color:var(--muted);text-decoration:line-through}
+.onb-s .t{font-weight:600;font-size:14px}.onb-s .d{color:var(--faint);font-size:12px;margin-top:2px}
+.onb-s>div{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -1219,6 +1233,28 @@ function buildAlerts(){
   if(ev.length) out.push({lvl:'info',ic:'📅',txt:`Aujourd'hui : ${ev.slice(0,2).map(e=>esc(e.titre||'RDV')).join(' · ')}${ev.length>2?' …':''}`,act:"go('agenda')"});
   return out;
 }
+/* ---- Démarrage guidé (nouvelles entreprises) ---- */
+function onboardKey(){ return 'batix_onb_hide_'+(S.company&&S.company.id||''); }
+window.hideOnboard=()=>{ try{localStorage.setItem(onboardKey(),'1');}catch(e){} viewAccueil(); };
+function onboardPanel(){
+  try{ if(localStorage.getItem(onboardKey())) return ''; }catch(e){}
+  const c=S.company||{};
+  const steps=[
+    {ok:!!(c.siret&&c.adresse&&c.telephone), t:'Compléter votre entreprise', s:'SIRET, adresse, téléphone, IBAN — ils apparaissent sur vos devis.', act:"go('settings')", b:'Compléter'},
+    {ok:!!c.logo_url, t:'Ajouter votre logo', s:'Il sera en haut de tous vos devis et factures.', act:"go('settings')", b:'Ajouter'},
+    {ok:(S.biblio||[]).length>0, t:'Charger vos prix', s:'Importez le catalogue Marseille en 1 clic, puis ajustez vos tarifs.', act:"go('biblio')", b:'Ouvrir'},
+    {ok:(S.clients||[]).length>0, t:'Ajouter un premier client', s:'Nom, adresse, téléphone.', act:"go('clients')", b:'Ajouter'},
+    {ok:(S.devis||[]).length>0, t:'Créer votre premier devis', s:"Tapez ou dictez les travaux : l'IA rédige le devis avec vos prix.", act:"$('#assist-txt').focus()", b:'Commencer'}
+  ];
+  const done=steps.filter(x=>x.ok).length;
+  if(done===steps.length) return '';
+  const next=steps.findIndex(x=>!x.ok);
+  return `<div class="onb">
+    <div class="onb-h"><div><b>Bienvenue sur Batix 👋</b><span>${done}/${steps.length} étapes — votre espace est prêt en 5 minutes</span></div><button class="onb-x" onclick="hideOnboard()" title="Masquer">✕</button></div>
+    <div class="onb-bar"><div style="width:${Math.round(done/steps.length*100)}%"></div></div>
+    ${steps.map((x,i)=>`<div class="onb-s ${x.ok?'ok':''} ${i===next?'cur':''}"><span class="n">${x.ok?'✓':i+1}</span><div><div class="t">${x.t}</div><div class="d">${x.s}</div></div>${x.ok?'':`<button class="btn ${i===next?'':'ghost'} sm" onclick="${x.act}">${x.b}</button>`}</div>`).join('')}
+  </div>`;
+}
 function alertsPanel(){
   const a=buildAlerts();
   if(!a.length) return `<div class="alerts ok"><b>☀️ Tout est à jour</b><span>Aucun retard de paiement ni dépassement de budget.</span></div>`;
@@ -1244,6 +1280,7 @@ window.toggleDictee=(target)=>{
 
 function viewAccueil(){
   $('#view').innerHTML=`
+    ${onboardPanel()}
     ${alertsPanel()}
     <div class="hero">
       <h2>Assistant devis IA 🤖</h2>
