@@ -738,7 +738,8 @@ function renderAuthMode(){
   $('#a-submit').textContent = signup?'Créer mon compte':'Se connecter';
   $('#a-switch').innerHTML = signup
     ? `Déjà un compte ? <button id="to-login">Se connecter</button>`
-    : `Nouveau sur Batix ? <button id="to-signup">Créer un espace</button>`;
+    : `<button id="to-forgot">Mot de passe oublié ?</button><br>Nouveau sur Batix ? <button id="to-signup">Créer un espace</button>`;
+  const f = $('#to-forgot'); f && (f.onclick=forgotPassword);
   const b = $('#'+(signup?'to-login':'to-signup'));
   b && (b.onclick=()=>{ S.mode=signup?'login':'signup'; authMsg(''); renderAuthMode(); });
 }
@@ -771,6 +772,58 @@ $('#a-submit').onclick = async ()=>{
   }catch(e){ authMsg(e.message); }
   finally{ btn.disabled=false; renderAuthMode(); }
 };
+
+/* ---- Mot de passe oublié ---- */
+const APP_URL = location.origin + location.pathname;
+async function forgotPassword(){
+  const email=$('#a-email').value.trim();
+  if(!email){ authMsg("Entrez d'abord votre email, puis cliquez sur « Mot de passe oublié ? »."); $('#a-email').focus(); return; }
+  try{
+    await auth('recover?redirect_to='+encodeURIComponent(APP_URL),{email});
+    authMsg("Si un compte existe pour "+email+", un email avec un lien de réinitialisation vient d'être envoyé. Pensez à vérifier les spams.","info");
+  }catch(e){ authMsg(/rate|limit|seconds/i.test(e.message)?"Trop de demandes. Réessayez dans quelques minutes.":e.message); }
+}
+function showResetForm(tok, refresh){
+  const c=document.querySelector('.auth-card');
+  c.innerHTML=`
+    <h3>Nouveau mot de passe</h3>
+    <p class="sub">Choisissez un nouveau mot de passe pour votre espace Batix.</p>
+    <div id="auth-msg"></div>
+    <label class="fld"><span>Nouveau mot de passe</span><input class="inp" id="rp-1" type="password" autocomplete="new-password" placeholder="Au moins 8 caractères"></label>
+    <label class="fld"><span>Confirmer</span><input class="inp" id="rp-2" type="password" autocomplete="new-password"></label>
+    <button class="btn block" id="rp-go">Enregistrer et me connecter</button>`;
+  $('#rp-go').onclick=async()=>{
+    const a=$('#rp-1').value, b=$('#rp-2').value;
+    if(a.length<8) return authMsg('Le mot de passe doit faire au moins 8 caractères.');
+    if(a!==b) return authMsg('Les deux mots de passe ne correspondent pas.');
+    const btn=$('#rp-go'); btn.disabled=true; btn.textContent='…';
+    try{
+      const r=await fetch(`${SUPABASE_URL}/auth/v1/user`,{method:'PUT',headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${tok}`,'Content-Type':'application/json'},body:JSON.stringify({password:a})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.msg||d.error_description||d.message||'Lien expiré — refaites une demande.');
+      S.token=tok; S.refresh=refresh; S.user=d;
+      const p=await db('profiles',{query:`?select=*,companies(*)&id=eq.${S.user.id}`});
+      if(!p.length){ promptCompany(); return; }
+      S.profile=p[0]; S.company=p[0].companies;
+      enterApp();
+    }catch(e){ authMsg(e.message); btn.disabled=false; btn.textContent='Enregistrer et me connecter'; }
+  };
+}
+function handleAuthHash(){
+  if(!location.hash||location.hash.length<2) return false;
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('error')||h.get('error_description')){
+    history.replaceState(null,'',APP_URL);
+    authMsg(/expired|invalid/i.test(h.get('error_description')||'')?"Ce lien a expiré ou a déjà été utilisé. Refaites une demande « Mot de passe oublié ? ».":(h.get('error_description')||'Lien invalide.'));
+    return true;
+  }
+  if(h.get('type')==='recovery'&&h.get('access_token')){
+    history.replaceState(null,'',APP_URL);
+    showResetForm(h.get('access_token'),h.get('refresh_token'));
+    return true;
+  }
+  return false;
+}
 
 function promptCompany(){
   const c=document.querySelector('.auth-card');
@@ -2412,6 +2465,7 @@ renderAuthMode();
 (async()=>{
   const tok=new URLSearchParams(location.search).get('d');
   if(tok){ try{ await renderPublic(tok); }catch(e){} return; }
+  if(handleAuthHash()) return;
   try{ await restoreSession(); }catch(e){}
 })();
 </script>
