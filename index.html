@@ -550,6 +550,17 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
 .fc-sum .ok b{color:var(--ok)} .fc-sum .due b{color:var(--accent-soft)}
 .fc-prog{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:0 0 16px}.fc-prog div{height:100%;background:linear-gradient(90deg,var(--ok),#7fe8b8);border-radius:6px}
 @media(min-width:821px){.fc-sum b{font-size:22px}.fc-sum>div{padding:16px}}
+
+/* === Devis : cartes === */
+.dv-sum{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media(min-width:821px){.dv-sum{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+.dv-tools{display:grid;gap:10px;margin:6px 0 12px}
+.dv-tools .fc-tabs{margin:0}
+.fc.dv{border-left-color:#ffb020}.fc.dv.accepte{border-left-color:var(--ok)}.fc.dv.refuse{border-left-color:var(--faint);opacity:.8}
+.dv-more{display:none;flex-wrap:wrap;gap:8px;margin-top:8px}
+.fc.open .dv-more{display:flex}.dv-more .fc-b{flex:1 1 calc(50% - 8px)}
+.fc.open .fc-act .del{border-color:var(--accent);color:var(--accent-soft)}
+.chip.brouillon{background:rgba(255,176,32,.14);color:#ffc24b}
 </style>
 </head>
 <body>
@@ -985,7 +996,6 @@ function viewDash(){
   const marge=paid-dep-moDash;
   const invoiced=new Set(S.factures.map(f=>f.devis_id));
   const pending=S.devis.filter(d=>d.statut==='brouillon').length;
-  const rows=S.devis.length?`<div class="list-head"><div>Numéro</div><div class="c">Client</div><div class="d">Date</div><div>Statut</div><div class="t">Total</div></div>${S.devis.slice(0,12).map(d=>`<div class="row"><div class="n">${esc(d.numero)}</div><div class="c">${esc(d.clients?.nom||'—')}</div><div class="d" style="color:var(--faint)">${fdate(d.date_devis)}</div><div><span class="chip ${d.statut}">${({brouillon:'Brouillon',accepte:'Accepté',refuse:'Refusé'})[d.statut]||d.statut}</span></div><div class="t">${eur(d.total)}<div class="act" style="margin-top:8px"><button class="btn ghost sm" onclick="openDoc('${d.id}')">PDF</button><button class="btn ghost sm" onclick="editDevis('${d.id}')">Éditer</button><button class="btn ghost sm" onclick="openDepenses('${d.id}')">Chantier</button>${d.statut!=='accepte'?`<button class="btn sm" onclick="setStatut('${d.id}','accepte')">Accepter</button>`:(factureRestant(d.id).restant<=0.5?`<span style="font-size:12px;color:var(--faint);align-self:center">Facturé ✓</span>`:`<button class="btn sm" onclick="createFacture('${d.id}')">Facture</button>`)}<button class="btn ghost sm" onclick="duplicateDevis('${d.id}')">Dupliquer</button><button class="btn ghost sm" onclick="shareDevisLink('${d.id}')">Signer</button><button class="btn ghost sm" onclick="delDevis('${d.id}')">Suppr.</button></div></div></div>`).join('')}`:`<div class="empty"><b>Aucun devis pour l'instant</b>Créez votre premier devis pour démarrer.</div>`;
   const upcoming=S.events.filter(e=>e.date_event>=today()).sort((a,b)=>a.date_event.localeCompare(b.date_event)).slice(0,4);
   const _t=today();
   const overdue=S.factures.filter(f=>f.statut!=='payee'&&f.date_facture&&daysBetween(f.date_facture,_t)>30);
@@ -996,30 +1006,67 @@ function viewDash(){
   if(todayEv.length) al.push(`📅 ${todayEv.length} rendez-vous aujourd'hui`);
   if(staleDevis.length) al.push(`📄 ${staleDevis.length} devis en attente depuis +10 j`);
   const alertsHtml=al.length?`<div class="panel" style="border-color:rgba(255,106,43,.45);background:linear-gradient(180deg,rgba(255,106,43,.08),transparent)"><b style="color:var(--accent-soft)">À suivre</b><div style="margin-top:8px;display:grid;gap:6px">${al.map(a=>`<div style="font-size:13.5px">${a}</div>`).join('')}</div></div>`:'';
+  const sl={brouillon:'En attente',accepte:'Accepté',refuse:'Refusé'};
+  const nAcc=acc.length, nBr=S.devis.filter(d=>d.statut==='brouillon').length, nRef=S.devis.filter(d=>d.statut==='refuse').length;
   $('#view').innerHTML=`
-    <div class="sec-head"><div><h2 style="margin-bottom:3px">Tableau de bord</h2><span class="badge-live">Espace entreprise actif</span></div><button class="btn" onclick="newDevis()">+ Nouveau devis</button></div>
+    <div class="sec-head"><h2>Devis</h2><button class="btn" onclick="newDevis()">+ Nouveau devis</button></div>
     ${alertsHtml}
-    <div class="quick-actions">
-      <div class="quick-action" onclick="newDevis()"><b>＋ Nouveau devis</b><span>Créer en quelques secondes</span></div>
-      <div class="quick-action" onclick="go('factures')"><b>€ Factures</b><span>${eur(unpaid)} à encaisser</span></div>
-      <div class="quick-action" onclick="go('agenda')"><b>◷ Agenda</b><span>${upcoming.length} prochain${upcoming.length>1?'s':''} rendez-vous</span></div>
-      <div class="quick-action" onclick="go('compta')"><b>↗ Comptabilité</b><span>CA et marge estimés</span></div>
+    <div class="fc-sum dv-sum">
+      <div><span>Volume devis</span><b>${eur(totAll)}</b><i>${nb} devis</i></div>
+      <div class="ok"><span>Acceptés</span><b>${eur(att)}</b><i>${nAcc} · ${nb?Math.round(nAcc/nb*100):0} % de réussite</i></div>
+      <div class="due"><span>À encaisser</span><b>${eur(unpaid)}</b><i>factures ouvertes</i></div>
+      <div><span>Marge encaissée*</span><b style="color:${marge>=0?'var(--ok)':'var(--bad)'}">${eur(marge)}</b><i>encaissé − achats − MO</i></div>
     </div>
-    <div class="stats">
-      <div class="stat"><div class="k">CA encaissé</div><div class="v num accent">${eur(paid)}</div><div class="sub">${S.factures.filter(f=>f.statut==='payee').length} facture(s) payée(s)</div></div>
-      <div class="stat"><div class="k">À encaisser</div><div class="v num">${eur(unpaid)}</div><div class="sub">factures ouvertes</div></div>
-      <div class="stat"><div class="k">Devis acceptés</div><div class="v num">${eur(att)}</div><div class="sub">${acc.length} accepté(s)</div></div>
-      <div class="stat"><div class="k">Marge encaissée*</div><div class="v num" style="color:${marge>=0?'var(--ok)':'var(--bad)'}">${eur(marge)}</div><div class="sub">encaissé − dépenses − MO</div></div>
+    <div class="dv-tools">
+      <div class="fc-tabs">${[['all','Tous',nb],['brouillon','En attente',nBr],['accepte','Acceptés',nAcc],['refuse','Refusés',nRef]].map(([k,l,c])=>`<button class="${_dvFilter===k?'on':''}" onclick="setDvFilter('${k}')">${l} <span>${c}</span></button>`).join('')}</div>
+      <input class="inp" id="dv-search" placeholder="🔍 Rechercher un client ou un numéro…" value="${esc(_dvQuery)}">
     </div>
-    <div class="dashboard-grid" style="margin-top:14px">
-      <div class="dash-card"><div class="dash-title"><h3>Vue activité</h3><span class="muted">${nb} devis · ${S.clients.length} clients</span></div><div class="mini-list"><div class="mini-row"><span class="muted">Volume devis</span><b>${eur(totAll)}</b></div><div class="mini-row"><span class="muted">Dépenses enregistrées</span><b>${eur(dep)}</b></div><div class="mini-row"><span class="muted">Brouillons</span><b>${pending}</b></div><div class="mini-row"><span class="muted">Factures</span><b>${S.factures.length}</b></div></div></div>
+    <div id="dv-list"></div>
+    <div class="dashboard-grid" style="margin-top:18px">
       <div class="dash-card"><div class="dash-title"><h3>Prochains rendez-vous</h3><button class="btn ghost sm" onclick="go('agenda')">Voir tout</button></div><div class="mini-list">${upcoming.length?upcoming.map(e=>`<div class="mini-row"><span><b>${esc(e.titre)}</b><br><span class="muted">${fdate(e.date_event)}${e.heure?' · '+esc(e.heure):''}</span></span><span class="muted">→</span></div>`).join(''):`<div class="empty" style="padding:12px"><b>Aucun rendez-vous</b></div>`}</div></div>
+      <div class="dash-card"><div class="dash-title"><h3>Activité</h3><span class="muted">${S.clients.length} clients</span></div><div class="mini-list"><div class="mini-row"><span class="muted">Dépenses enregistrées</span><b>${eur(dep)}</b></div><div class="mini-row"><span class="muted">Factures</span><b>${S.factures.length}</b></div></div></div>
     </div>
-    <div class="sec-head"><h2>Vos devis</h2><span class="muted">12 derniers</span></div>
-    <div class="toolbar-pro"><input class="inp search" id="dv-search" placeholder="Rechercher numéro ou client…"><button class="btn ghost sm" onclick="go('clients')">Clients</button><button class="btn ghost sm" onclick="go('settings')">Paramètres</button></div>
-    <div class="card" id="dv-list">${rows}</div>
-    <div style="font-size:11px;color:var(--faint);margin-top:10px">* Indicateur simplifié : encaissements moins dépenses enregistrées.</div>`;
-  const q=$('#dv-search'); if(q) q.oninput=()=>{const v=q.value.toLowerCase();document.querySelectorAll('#dv-list .row').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(v)?'':'none')};
+    <div style="font-size:11px;color:var(--faint);margin-top:10px">* Indicateur simplifié : encaissements moins dépenses et main d'œuvre enregistrées.</div>`;
+  renderDvList();
+  const q=$('#dv-search'); if(q) q.oninput=()=>{ _dvQuery=q.value; renderDvList(); };
+}
+let _dvFilter='all', _dvQuery='';
+window.setDvFilter=f=>{ _dvFilter=f; viewDash(); };
+window.toggleDvMore=id=>{ const c=document.getElementById('dvc-'+id); if(c) c.classList.toggle('open'); };
+function renderDvList(){
+  const el=$('#dv-list'); if(!el) return;
+  const sl={brouillon:'En attente',accepte:'Accepté',refuse:'Refusé'};
+  const q=(_dvQuery||'').toLowerCase().trim();
+  const list=S.devis.filter(d=>(_dvFilter==='all'||d.statut===_dvFilter)&&(!q||((d.numero||'')+' '+(d.clients?.nom||'')).toLowerCase().includes(q)));
+  if(!S.devis.length){ el.innerHTML=`<div class="empty"><b>Aucun devis pour l'instant</b>Créez votre premier devis pour démarrer.</div>`; return; }
+  if(!list.length){ el.innerHTML=`<div class="empty"><b>Rien trouvé</b>Aucun devis pour ce filtre.</div>`; return; }
+  el.innerHTML=`<div class="fc-list">${list.map(d=>{
+    const nom=d.clients?.nom||'—'; const ini=nom.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+    let h=0; for(const ch of nom) h=(h*31+ch.charCodeAt(0))%360;
+    const fr=d.statut==='accepte'?factureRestant(d.id):null; const facDone=fr&&fr.restant<=0.5;
+    const main=d.statut!=='accepte'
+      ? `<button class="fc-b pay" onclick="setStatut('${d.id}','accepte')">Accepter</button>`
+      : (facDone?`<button class="fc-b" disabled style="color:var(--ok)">Facturé ✓</button>`:`<button class="fc-b pay" onclick="createFacture('${d.id}')">€ Facture</button>`);
+    return `<div class="fc dv ${d.statut}" id="dvc-${d.id}">
+      <div class="fc-top">
+        <div class="fc-av" style="background:linear-gradient(135deg,hsl(${h},55%,52%),hsl(${(h+40)%360},50%,40%))">${esc(ini)}</div>
+        <div class="fc-main"><div class="fc-cl">${esc(nom)}</div><div class="fc-meta">${esc(d.numero)} · ${fdate(d.date_devis)}${d.signature_nom?' · ✍️ signé':''}</div></div>
+        <div class="fc-right"><div class="fc-amt">${eur(d.total)}</div><span class="chip ${d.statut}">${sl[d.statut]||d.statut}</span></div>
+      </div>
+      <div class="fc-act">
+        <button class="fc-b" onclick="openDoc('${d.id}')">📄 PDF</button>
+        <button class="fc-b" onclick="editDevis('${d.id}')">✏️ Éditer</button>
+        ${main}
+        <button class="fc-b del" onclick="toggleDvMore('${d.id}')" title="Plus">⋯</button>
+      </div>
+      <div class="dv-more">
+        <button class="fc-b" onclick="openDepenses('${d.id}')">🏗️ Chantier</button>
+        <button class="fc-b" onclick="shareDevisLink('${d.id}')">✍️ Lien signature</button>
+        <button class="fc-b" onclick="duplicateDevis('${d.id}')">⧉ Dupliquer</button>
+        ${d.statut!=='refuse'?`<button class="fc-b" onclick="setStatut('${d.id}','refuse')">✕ Refusé</button>`:`<button class="fc-b" onclick="setStatut('${d.id}','brouillon')">↺ En attente</button>`}
+        <button class="fc-b" style="color:var(--bad)" onclick="delDevis('${d.id}')">🗑 Supprimer</button>
+      </div>
+    </div>`; }).join('')}</div>`;
 }
 window.editDevis=(id)=>{
   const d=S.devis.find(x=>x.id===id); if(!d)return;
