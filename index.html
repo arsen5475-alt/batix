@@ -2785,6 +2785,17 @@ function renderCmd(q){const list=$('#cmd-list');if(!list)return;const a=CMD_ACTI
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmd()}if(e.key==='Escape')closeCmd()});
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
+/* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
+const BATIX_VERSION='2026-12-21-1622';
+async function checkUpdate(){
+  try{
+    const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
+    const m=t.match(/BATIX_VERSION='([^']+)'/);
+    if(m&&m[1]!==BATIX_VERSION){ try{ if(sessionStorage.getItem('batix_upd')===m[1]) return; sessionStorage.setItem('batix_upd',m[1]); }catch(e){} location.reload(); }
+  }catch(e){}
+}
+checkUpdate();
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkUpdate(); });
 renderAuthMode();
 (async()=>{
   const tok=new URLSearchParams(location.search).get('d');
