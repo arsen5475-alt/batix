@@ -690,6 +690,45 @@ const AI_FN = 'https://llakesuqcugmdniaqdjr.supabase.co/functions/v1/ai-devis';
 const SIMONA_FN = 'https://llakesuqcugmdniaqdjr.supabase.co/functions/v1/simona';
 let _simonaHist = [];
 const SUPABASE_KEY = 'sb_publishable_SCBPyFQ7ktB9Znho8MM6kg_w-cphtSI';
+const STRIPE_PK = 'pk_test_51TIDpFCc7aKhAFJN6z2YdLzXD0RFrYDyJslZPBvs0rZD7H5rbJyM0BtMOOsA0SypqwXkd4N56MJhWEIMxVmcQXny0004k1pwha';
+const CHECKOUT_FN = SUPABASE_URL + '/functions/v1/stripe-checkout';
+const SUB_OK = ['active','trialing'];
+function subActive(){ return SUB_OK.includes((S.company&&S.company.subscription_status)||''); }
+async function refreshCompany(){
+  try{ const c=await db('companies',{query:`?id=eq.${S.company.id}&select=*`}); if(c&&c[0]){ S.company=c[0]; } }catch(e){}
+}
+window.startCheckout=async(btnId)=>{
+  const btn=btnId?document.getElementById(btnId):null; if(btn){ btn.disabled=true; btn.dataset.t=btn.textContent; btn.textContent='Ouverture du paiement…'; }
+  try{
+    const r=await fetch(CHECKOUT_FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.token||SUPABASE_KEY}`,'apikey':SUPABASE_KEY},body:'{}'});
+    const d=await r.json(); if(d.url){ location.href=d.url; return; }
+    throw new Error(d.error||'Paiement indisponible.');
+  }catch(e){ alert('Erreur : '+(e.message||e)); if(btn){ btn.disabled=false; btn.textContent=btn.dataset.t||'S\'abonner'; } }
+};
+function showPaywall(){
+  $('#auth').classList.add('hidden'); $('#app').classList.add('hidden');
+  let pw=document.getElementById('paywall'); if(!pw){ pw=document.createElement('div'); pw.id='paywall'; document.body.appendChild(pw); }
+  pw.className=''; pw.style.cssText='position:fixed;inset:0;z-index:70;overflow:auto;display:flex;align-items:center;justify-content:center;padding:24px';
+  const nom=S.company&&S.company.nom?esc(S.company.nom):'';
+  pw.innerHTML=`<div style="max-width:440px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:30px 26px;box-shadow:0 30px 90px rgba(0,0,0,.5)">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><span class="glyph" style="width:34px;height:34px">B</span><b style="font-family:'Space Grotesk';font-size:20px">Batix</b></div>
+    <h2 style="margin:14px 0 4px;font-size:22px">Activez votre abonnement</h2>
+    <p style="color:var(--muted);font-size:14px;margin:0 0 18px">${nom?nom+' — ':''}pour continuer à créer vos devis, factures et chantiers.</p>
+    <div style="border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px;background:rgba(255,255,255,.02)">
+      <div style="font-family:'Space Grotesk';font-size:30px;font-weight:700">29,90 € <span style="font-size:15px;color:var(--muted);font-weight:500">/ mois</span></div>
+      <div style="color:var(--accent-soft);font-size:13px;font-weight:600;margin-top:4px">✦ 1 mois d'essai gratuit — sans engagement</div>
+      <div style="margin-top:14px;display:grid;gap:7px;font-size:13.5px;color:var(--ink)">
+        <div>✓ Devis & factures illimités, PDF pro</div>
+        <div>✓ Assistant IA : devis par texte, photo ou voix</div>
+        <div>✓ Chantiers, marge, brigade & paie</div>
+        <div>✓ Comptabilité, trésorerie, relances</div>
+      </div>
+    </div>
+    <button class="btn block" id="pw-go" onclick="startCheckout('pw-go')">Activer — 1 mois gratuit</button>
+    <div style="text-align:center;margin-top:12px"><button class="btn ghost sm" onclick="clearSession();location.reload()">Se déconnecter</button></div>
+    <p style="color:var(--faint);font-size:11px;text-align:center;margin-top:14px">Paiement sécurisé par Stripe. Annulable à tout moment.</p>
+  </div>`;
+}
 
 const S = { token:null, refresh:null, user:null, profile:null, company:null, devis:[], factures:[], clients:[], depenses:[], events:[], biblio:[], photos:[], heures:[], ouvriers:[], paies:[], mode:'signup' };
 const TYPEL={ouvrage:'Ouvrage',materiel:'Matériel',fourniture:'Fourniture'};
@@ -956,6 +995,11 @@ async function enterApp(){
   $('#app').classList.remove('hidden');
   $('#w-co').textContent = S.company?.nom||'—';
   $('#w-mail').textContent = S.user?.email||'';
+  if(!subActive() && window._subReturn==='success'){
+    for(let i=0;i<6 && !subActive();i++){ await new Promise(r=>setTimeout(r,1500)); await refreshCompany(); }
+  }
+  window._subReturn=null;
+  if(!subActive()){ showPaywall(); return; }
   await loadData();
   go('accueil');
 }
@@ -2600,6 +2644,7 @@ function viewSettings(){
       </div>
       <label class="fld"><span>Modes de paiement</span><input class="inp" id="s-modes" placeholder="Virement bancaire   ·   Chèque" value="${esc(c.modes_paiement||'')}"></label>
       <label class="fld"><span>Assurance décennale (compagnie + n° contrat)</span><input class="inp" id="s-assur" placeholder="Ex : AXA — n° 12345678" value="${esc(c.assurance||'')}"></label>
+      <div class="panel" style="margin-top:14px;border-color:rgba(255,106,43,.35)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>Abonnement Batix</b><div class="muted" style="font-size:12.5px">Statut : ${({active:'Actif ✓',trialing:"Essai en cours ✓",past_due:'Paiement en retard',canceled:'Annulé',none:'Non activé'})[(c.subscription_status||'none')]||esc(c.subscription_status)}</div></div><button class="btn ghost sm" id="sub-btn" onclick="startCheckout('sub-btn')">${SUB_OK.includes(c.subscription_status)?'Gérer / renouveler':"S'abonner (29,90 €/mois)"}</button></div></div>
       <div class="editor-actions" style="justify-content:space-between"><button class="btn ghost" onclick="exportBackup()">💾 Sauvegarde (JSON)</button><button class="btn" id="s-save">Enregistrer</button></div>
     </div>`;
   $('#s-save').onclick=async()=>{
@@ -2861,7 +2906,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-21-1846';
+const BATIX_VERSION='2026-12-21-2259';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
@@ -2876,6 +2921,8 @@ renderAuthMode();
   const tok=new URLSearchParams(location.search).get('d');
   if(tok){ try{ await renderPublic(tok); }catch(e){} return; }
   if(handleAuthHash()) return;
+  const _sub=new URLSearchParams(location.search).get('sub');
+  if(_sub){ history.replaceState(null,'',APP_URL); window._subReturn=_sub; }
   try{ await restoreSession(); }catch(e){}
 })();
 </script>
