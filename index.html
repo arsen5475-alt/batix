@@ -369,6 +369,22 @@ textarea.inp{resize:vertical;min-height:64px}
   .topbar .who .co{display:none}
   .doc{padding:26px 20px}
 }
+@media(max-width:560px){
+  #doc-wrap{padding:14px 8px}
+  .doc-toolbar{max-width:none;margin:0 0 10px;background:rgba(10,14,28,.92);backdrop-filter:blur(8px);border-radius:12px;padding:8px}
+  .doc{padding:18px 14px;font-size:12px;border-radius:12px}
+  .doc .dhead{flex-direction:column;gap:12px}
+  .dtable{table-layout:fixed;width:100%}
+  .dtable th,.dtable td{padding:7px 4px;font-size:11px;word-wrap:break-word;overflow-wrap:anywhere}
+  .dtable th{font-size:9.5px;letter-spacing:0;white-space:nowrap}
+  .dtable th.c,.dtable td.c{width:12%}
+  .dtable th.r,.dtable td.r{width:21%}
+  .dtable .cat{font-size:11.5px}
+  .dtable .desc{font-size:10.5px}
+  .doc .dbig{font-size:26px!important}
+  .doc table{table-layout:fixed}
+  .doc th,.doc td{padding:7px 4px;font-size:11px;overflow-wrap:anywhere}
+}
 @media print{
   body{background:#fff}
   #doc-wrap{position:static;background:#fff;padding:0;overflow:visible}
@@ -2845,7 +2861,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-21-1800';
+const BATIX_VERSION='2026-12-21-1846';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
