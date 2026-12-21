@@ -478,6 +478,17 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
 .plus-grid button.on{border-color:var(--accent)}
 .plus-grid button.on span{color:var(--accent)}
 .bottomnav button{flex:1}
+
+/* === Alertes du matin + dictée === */
+.alerts{display:grid;gap:8px;margin:0 0 16px;padding:14px;border:1px solid rgba(255,106,43,.4);border-radius:16px;background:linear-gradient(180deg,rgba(255,106,43,.08),transparent)}
+.alerts>b{color:var(--accent-soft);font-size:14px}
+.alerts.ok{border-color:rgba(61,220,151,.35);background:linear-gradient(180deg,rgba(61,220,151,.07),transparent)}
+.alerts.ok>b{color:var(--ok)} .alerts.ok span{color:var(--muted);font-size:13px}
+.alerts .al{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.03);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);font-size:13.5px;cursor:pointer}
+.alerts .al.bad{border-left-color:var(--bad)} .alerts .al.warn{border-left-color:#ffb020} .alerts .al.info{border-left-color:#5b8cff}
+.alerts .al .i{font-size:16px} .alerts .al .g{margin-left:auto;color:var(--faint);font-size:18px}
+#dict-btn.rec{background:var(--bad);color:#fff;border-color:var(--bad);animation:recpulse 1.2s infinite}
+@keyframes recpulse{50%{opacity:.6}}
 </style>
 </head>
 <body>
@@ -1156,15 +1167,71 @@ const IC={
   ai:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l1.6 3.9L17.5 8l-3.9 1.6L12 13l-1.6-3.4L6.5 8l3.9-1.1L12 3z"/><path d="M18 14l.8 2 .2.8 2 .8-2 .8-.2.8-.8 2-.8-2-.2-.8-2-.8 2-.8.2-.8.8-2z"/></svg>`,
   brigade:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0"/><path d="M16 5a3 3 0 010 6M21 20a6 6 0 00-4-5.6"/></svg>`
 };
+/* ---- Alertes du matin ---- */
+function buildAlerts(){
+  const t=today(), out=[];
+  // Factures impayées +30 j
+  const overdue=(S.factures||[]).filter(f=>f.statut!=='payee'&&f.date_facture&&daysBetween(f.date_facture,t)>30)
+    .sort((a,b)=>a.date_facture.localeCompare(b.date_facture));
+  overdue.slice(0,3).forEach(f=>out.push({lvl:'bad',ic:'💸',txt:`${esc(f.clients?.nom||'Client')} doit ${eur(f.total)} — ${esc(f.numero||'facture')} impayée depuis ${daysBetween(f.date_facture,t)} j`,act:"go('factures')"}));
+  if(overdue.length>3) out.push({lvl:'bad',ic:'💸',txt:`+ ${overdue.length-3} autre(s) facture(s) en retard`,act:"go('factures')"});
+  // Chantiers : coûts vs devis
+  (S.devis||[]).filter(d=>d.statut==='accepte').forEach(d=>{
+    const n=chantierNums(d); const cost=n.mat+n.mo; if(!n.total||cost<=0) return;
+    const pct=Math.round(cost/n.total*100), nom=esc(d.clients?.nom||d.numero);
+    if(pct>=100) out.push({lvl:'bad',ic:'🔴',txt:`Chantier ${nom} : les coûts dépassent le devis (${pct} %) — perte ${eur(cost-n.total)}`,act:`openDepenses('${d.id}')`});
+    else if(pct>=80) out.push({lvl:'warn',ic:'🟠',txt:`Chantier ${nom} : coûts à ${pct} % du devis (matériaux ${eur(n.mat)} + MO ${eur(n.mo)})`,act:`openDepenses('${d.id}')`});
+  });
+  // Brigade : reste à payer
+  const du=(S.ouvriers||[]).reduce((s,o)=>{
+    const g=(S.heures||[]).filter(h=>h.ouvrier_id===o.id).reduce((a,h)=>a+(+h.heures||0)*(+h.taux_horaire||0),0);
+    const p=(S.paies||[]).filter(x=>x.ouvrier_id===o.id).reduce((a,x)=>a+(+x.montant||0),0);
+    return s+Math.max(0,g-p);
+  },0);
+  if(du>0.5) out.push({lvl:'warn',ic:'👷',txt:`Reste à payer à la brigade : ${eur(du)}`,act:"go('ouvriers')"});
+  // Devis sans réponse +10 j
+  const stale=(S.devis||[]).filter(d=>d.statut==='brouillon'&&d.date_devis&&daysBetween(d.date_devis,t)>10);
+  if(stale.length) out.push({lvl:'info',ic:'📄',txt:`${stale.length} devis sans réponse depuis +10 j — pensez à relancer`,act:"go('dash')"});
+  // RDV du jour
+  const ev=(S.events||[]).filter(e=>e.date_event===t);
+  if(ev.length) out.push({lvl:'info',ic:'📅',txt:`Aujourd'hui : ${ev.slice(0,2).map(e=>esc(e.titre||'RDV')).join(' · ')}${ev.length>2?' …':''}`,act:"go('agenda')"});
+  return out;
+}
+function alertsPanel(){
+  const a=buildAlerts();
+  if(!a.length) return `<div class="alerts ok"><b>☀️ Tout est à jour</b><span>Aucun retard de paiement ni dépassement de budget.</span></div>`;
+  return `<div class="alerts"><b>Ce matin · ${a.length} point${a.length>1?'s':''} à suivre</b>${a.map(x=>`<button class="al ${x.lvl}" onclick="${x.act}"><span class="i">${x.ic}</span><span>${x.txt}</span><span class="g">›</span></button>`).join('')}</div>`;
+}
+
+/* ---- Dictée vocale ---- */
+let _rec=null, _recOn=false;
+function dictLang(){ try{ return localStorage.getItem('batix_dict_lang')||'fr-FR'; }catch(e){ return 'fr-FR'; } }
+window.toggleDictLang=()=>{ const n=dictLang()==='fr-FR'?'ru-RU':'fr-FR'; try{localStorage.setItem('batix_dict_lang',n);}catch(e){} const b=$('#dict-lang'); if(b) b.textContent=n==='fr-FR'?'FR':'RU'; };
+window.toggleDictee=(target)=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; const msg=$('#assist-msg'); const btn=$('#dict-btn'); const ta=$('#'+target);
+  if(!SR){ if(msg) msg.innerHTML='<div class="msg err">La dictée n\'est pas disponible dans ce navigateur. Utilisez le micro 🎤 du clavier de votre téléphone.</div>'; ta&&ta.focus(); return; }
+  if(_recOn&&_rec){ _rec.stop(); return; }
+  _rec=new SR(); _rec.lang=dictLang(); _rec.continuous=true; _rec.interimResults=true;
+  const base=(ta.value?ta.value.trim()+' ':'');
+  let finals='';
+  _rec.onresult=e=>{ let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const r=e.results[i]; if(r.isFinal) finals+=r[0].transcript+' '; else interim+=r[0].transcript; } ta.value=base+finals+interim; };
+  _rec.onerror=e=>{ if(msg&&e.error!=='aborted'&&e.error!=='no-speech') msg.innerHTML=`<div class="msg err">Micro : ${e.error==='not-allowed'?'autorisez l\'accès au micro dans le navigateur.':esc(e.error)}</div>`; };
+  _rec.onend=()=>{ _recOn=false; if(btn){btn.classList.remove('rec');btn.textContent='🎤 Dicter';} ta.value=(base+finals).trim()||ta.value; };
+  try{ _rec.start(); _recOn=true; if(msg) msg.innerHTML=''; if(btn){btn.classList.add('rec');btn.textContent='⏹ Stop';} }catch(e){ if(msg) msg.innerHTML=`<div class="msg err">${esc(e.message)}</div>`; }
+};
+
 function viewAccueil(){
   $('#view').innerHTML=`
+    ${alertsPanel()}
     <div class="hero">
       <h2>Assistant devis IA 🤖</h2>
-      <p>Décris les travaux et/ou ajoute des photos — l'IA rédige le devis avec tes prix de la bibliothèque.</p>
+      <p>Décris ou dicte les travaux et/ou ajoute des photos — l'IA rédige le devis avec tes prix de la bibliothèque.</p>
       <textarea class="inp" id="assist-txt" placeholder="Ex : rénovation salle de bain 8 m², dépose baignoire, douche italienne, carrelage murs et sol, peinture plafond…"></textarea>
       <div class="assist-thumbs" id="assist-thumbs"></div>
       <div class="assist-row">
         <button class="btn" id="assist-btn" onclick="assistAI()">✨ Créer le devis avec l'IA</button>
+        <button class="btn-photo" type="button" id="dict-btn" onclick="toggleDictee('assist-txt')">🎤 Dicter</button>
+        <button class="btn-photo" type="button" id="dict-lang" onclick="toggleDictLang()" title="Langue de la dictée">${dictLang()==='fr-FR'?'FR':'RU'}</button>
         <button class="btn-photo" type="button" onclick="$('#assist-file').click()">📷 Photo</button>
         <input type="file" id="assist-file" accept="image/*" multiple hidden onchange="addAssistPhotos(this.files);this.value=''">
       </div>
