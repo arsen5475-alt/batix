@@ -518,6 +518,38 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
 .onb-s.ok .t{color:var(--muted);text-decoration:line-through}
 .onb-s .t{font-weight:600;font-size:14px}.onb-s .d{color:var(--faint);font-size:12px;margin-top:2px}
 .onb-s>div{flex:1;min-width:0}
+
+/* === Factures : cartes === */
+.fc-tabs{display:flex;gap:8px;margin:0 0 12px;overflow-x:auto}
+.fc-tabs button{flex:none;background:var(--surface);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer}
+.fc-tabs button span{opacity:.7;margin-left:4px}
+.fc-tabs button.on{border-color:var(--accent);color:var(--accent-soft);background:rgba(255,106,43,.10)}
+.fc-list{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:821px){.fc-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fc{min-width:0;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));border:1px solid var(--line);border-left:3px solid #ffb020;border-radius:16px;padding:14px}
+.fc.paid{border-left-color:var(--ok)} .fc.late{border-left-color:var(--bad)}
+.fc-top{display:flex;align-items:center;gap:12px}
+.fc-av{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;font-family:'Space Grotesk'}
+.fc-main{flex:1;min-width:0}
+.fc-cl{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-meta{color:var(--faint);font-size:12px;margin-top:3px}
+.fc-typ{color:var(--accent-soft);font-weight:600}
+.fc-right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.fc-amt{font-family:'Space Grotesk';font-weight:700;font-size:17px;white-space:nowrap}
+.fc-act{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.fc-b{flex:1;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:9px 6px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fc-b.pay{background:var(--accent);border-color:var(--accent);color:#1a0d05}
+.fc-b.del{flex:none;width:42px;color:var(--faint)}
+.fc .chip.impayee,.fc.late .chip{background:rgba(255,107,107,.14);color:var(--bad)}
+
+.fc-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.fc-sum>div{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01));border:1px solid var(--line);border-radius:14px;padding:12px 10px;min-width:0}
+.fc-sum span{display:block;color:var(--muted);font-size:11.5px;font-weight:600}
+.fc-sum b{display:block;font-family:'Space Grotesk';font-size:16px;margin:4px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-sum i{font-style:normal;color:var(--faint);font-size:11px}
+.fc-sum .ok b{color:var(--ok)} .fc-sum .due b{color:var(--accent-soft)}
+.fc-prog{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:0 0 16px}.fc-prog div{height:100%;background:linear-gradient(90deg,var(--ok),#7fe8b8);border-radius:6px}
+@media(min-width:821px){.fc-sum b{font-size:22px}.fc-sum>div{padding:16px}}
 </style>
 </head>
 <body>
@@ -1911,39 +1943,51 @@ window.delFacture = async (id)=>{
   try{ await db('factures',{method:'DELETE',query:`?id=eq.${id}`}); S.factures=S.factures.filter(x=>x.id!==id); viewFactures(); }
   catch(e){ alert(e.message); }
 };
+let _facFilter='all';
+window.setFacFilter=f=>{ _facFilter=f; viewFactures(); };
 function viewFactures(){
   const fac=S.factures;
   const totFac=fac.reduce((s,f)=>s+(+f.total||0),0);
   const encaisse=fac.filter(f=>f.statut==='payee').reduce((s,f)=>s+(+f.total||0),0);
   const attente=totFac-encaisse;
   const labels={creee:'Créée',payee:'Payée',impayee:'Impayée'};
-  const rows = fac.length ? `
-    <div class="list-head"><div>Numéro</div><div class="c">Client</div><div class="d">Date</div><div>Paiement</div><div class="t">Total</div></div>
-    ${fac.map(f=>`
-      <div class="row">
-        <div class="n">${esc(f.numero)}${f.type==='acompte'?' <span class="evtag">Acompte</span>':(f.type==='solde'?' <span class="evtag">Solde</span>':'')}</div>
-        <div class="c">${esc(f.clients?.nom||'—')}</div>
-        <div class="d" style="color:var(--faint)">${fdate(f.date_facture)}</div>
-        <div><span class="chip ${f.statut}">${labels[f.statut]||f.statut}</span></div>
-        <div class="t">${eur(f.total)}
-          <div class="act" style="margin-top:8px">
-            <button class="btn ghost sm" onclick="openFacture('${f.id}')">Voir / PDF</button>
-            ${f.statut!=='payee'
-              ? `<button class="btn sm" onclick="setFacturePaid('${f.id}')">Payée</button>`
-              : `<button class="btn ghost sm" onclick="setFactureUnpaid('${f.id}')">Annuler paiement</button>`}
-            <button class="btn ghost sm" onclick="delFacture('${f.id}')">Suppr.</button>
-          </div>
-        </div>
-      </div>`).join('')}`
-    : `<div class="empty"><b>Aucune facture</b>Créez une facture depuis un devis accepté (onglet Devis → « Créer facture »).</div>`;
+  const list=fac.filter(f=>_facFilter==='all'||(_facFilter==='paid'?f.statut==='payee':f.statut!=='payee'));
+  const t=today();
+  const card=f=>{
+    const nom=f.clients?.nom||'—'; const ini=nom.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+    let h=0; for(const ch of nom) h=(h*31+ch.charCodeAt(0))%360;
+    const late=f.statut!=='payee'&&f.date_facture&&daysBetween(f.date_facture,t)>30;
+    const typ=f.type==='acompte'?'Acompte':(f.type==='solde'?'Solde':'');
+    return `<div class="fc ${f.statut==='payee'?'paid':''} ${late?'late':''}">
+      <div class="fc-top">
+        <div class="fc-av" style="background:linear-gradient(135deg,hsl(${h},55%,52%),hsl(${(h+40)%360},50%,40%))">${esc(ini)}</div>
+        <div class="fc-main"><div class="fc-cl">${esc(nom)}</div><div class="fc-meta">${esc(f.numero)} · ${fdate(f.date_facture)}${typ?` · <span class="fc-typ">${typ}</span>`:''}</div></div>
+        <div class="fc-right"><div class="fc-amt">${eur(f.total)}</div><span class="chip ${f.statut}">${late?'En retard':(labels[f.statut]||f.statut)}</span></div>
+      </div>
+      <div class="fc-act">
+        <button class="fc-b" onclick="openFacture('${f.id}')">📄 Voir / PDF</button>
+        ${f.statut!=='payee'
+          ? `<button class="fc-b pay" onclick="setFacturePaid('${f.id}')">✓ Marquer payée</button>`
+          : `<button class="fc-b" onclick="setFactureUnpaid('${f.id}')" title="Annuler le paiement">↺ Non payée</button>`}
+        <button class="fc-b del" onclick="delFacture('${f.id}')" title="Supprimer">🗑</button>
+      </div>
+    </div>`;
+  };
+  const nPaid=fac.filter(f=>f.statut==='payee').length;
+  const tabs=`<div class="fc-tabs">${[['all','Toutes',fac.length],['due','À encaisser',fac.length-nPaid],['paid','Payées',nPaid]].map(([k,l,n])=>`<button class="${_facFilter===k?'on':''}" onclick="setFacFilter('${k}')">${l} <span>${n}</span></button>`).join('')}</div>`;
+  const rows = fac.length
+    ? (list.length?`<div class="fc-list">${list.map(card).join('')}</div>`:`<div class="empty"><b>Rien ici</b>Aucune facture dans ce filtre.</div>`)
+    : `<div class="empty"><b>Aucune facture</b>Créez une facture depuis un devis accepté (onglet Devis → « Facture »).</div>`;
   $('#view').innerHTML = `
-    <div class="stats">
-      <div class="stat"><div class="k">Total facturé</div><div class="v num">${eur(totFac)}</div><div class="sub">${fac.length} facture${fac.length>1?'s':''}</div></div>
-      <div class="stat"><div class="k">Encaissé</div><div class="v num accent">${eur(encaisse)}</div><div class="sub">payées</div></div>
-      <div class="stat"><div class="k">En attente</div><div class="v num">${eur(attente)}</div><div class="sub">à encaisser</div></div>
+    <div class="sec-head"><h2>Factures</h2></div>
+    <div class="fc-sum">
+      <div><span>Facturé</span><b>${eur(totFac)}</b><i>${fac.length} facture${fac.length>1?'s':''}</i></div>
+      <div class="ok"><span>Encaissé</span><b>${eur(encaisse)}</b><i>${totFac?Math.round(encaisse/totFac*100):0} %</i></div>
+      <div class="${attente>0?'due':''}"><span>À encaisser</span><b>${eur(attente)}</b><i>${fac.length-fac.filter(f=>f.statut==='payee').length} en attente</i></div>
     </div>
-    <div class="sec-head"><h2>Vos factures</h2></div>
-    <div class="card">${rows}</div>`;
+    <div class="fc-prog"><div style="width:${totFac?Math.round(encaisse/totFac*100):0}%"></div></div>
+    ${fac.length?tabs:''}
+    ${rows}`;
 }
 window.openFacture = id=>{
   const f=S.factures.find(x=>x.id===id); if(!f)return;
