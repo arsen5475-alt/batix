@@ -1595,8 +1595,80 @@ function viewDepenses(){
       <input class="inp" id="ph-file" type="file" accept="image/*" capture="environment" multiple>
       <div class="editor-actions"><button class="btn" id="ph-add" onclick="addPhoto()">Ajouter</button></div>
       <div style="margin-top:12px">${gallery}</div>
+    </div>
+    <div class="panel ch-panel">
+      <h3><span class="ci">📝</span> Réception des travaux</h3>
+      ${d.reception_date
+        ? `<div class="msg info">✅ Réception signée par <b>${esc(d.reception_nom||'')}</b> le ${fdate(d.reception_date)} — ${d.reception_reserves?'avec réserves':'sans réserves'}.</div>
+           <div class="editor-actions"><button class="btn" onclick="openPV('${d.id}')">Voir / envoyer le PV</button></div>`
+        : `<p style="color:var(--muted);font-size:13px;margin:4px 0 10px">À la fin du chantier, faites signer au client le procès-verbal de réception directement sur votre téléphone.</p>
+           <div class="editor-actions"><button class="btn" onclick="startPV('${d.id}')">Faire signer le PV de réception</button></div>`}
     </div>`;
 }
+/* ---- PV de réception ---- */
+window.startPV=(id)=>{
+  const d=S.devis.find(x=>x.id===id); if(!d) return;
+  const cl=S.clients.find(c=>c.id===d.client_id)||{};
+  const el=$('#fmodal'); el.classList.remove('hidden');
+  el.innerHTML=`<div style="max-width:560px;margin:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 30px 90px rgba(0,0,0,.55);max-height:86vh;overflow:auto">
+    <h3 style="margin:0 0 4px">PV de réception — ${esc(d.numero)}</h3>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 12px">${esc(d.clients?.nom||cl.nom||'')} · ${eur(d.total)}</p>
+    <label class="fld"><span>Date de réception</span><input class="inp" id="pv-date" type="date" value="${today()}"></label>
+    <label class="fld"><span>Réserves (laisser vide si aucune)</span><textarea class="inp" id="pv-res" style="min-height:70px" placeholder="Ex : retouche peinture plafond cuisine, joint silicone douche à refaire"></textarea></label>
+    <label class="fld"><span>Nom du client (signataire)</span><input class="inp" id="sig-nom" value="${esc(d.clients?.nom||cl.nom||'')}"></label>
+    <div style="font-size:12px;color:var(--muted);margin:4px 0 6px">Signature du client</div>
+    <div style="background:#fff;border-radius:10px;border:1px solid var(--line);overflow:hidden"><canvas id="sig-canvas" style="width:100%;height:170px;touch-action:none;display:block"></canvas></div>
+    <div id="pv-msg" style="margin-top:10px"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn ghost sm" onclick="sigClear()">Effacer</button><button class="btn ghost sm" onclick="closeFModal()" style="margin-left:auto">Annuler</button><button class="btn sm" id="pv-go" onclick="savePV('${d.id}')">Valider la réception</button></div>
+  </div>`;
+  setTimeout(initSignature,40);
+};
+window.savePV=async(id)=>{
+  const nom=($('#sig-nom').value||'').trim(), msg=$('#pv-msg');
+  if(!nom){ msg.innerHTML='<div class="msg err">Indiquez le nom du client.</div>'; return; }
+  if(!_sigDrawn){ msg.innerHTML='<div class="msg err">Le client doit signer dans le cadre.</div>'; return; }
+  const btn=$('#pv-go'); btn.disabled=true; btn.textContent='…';
+  let img=''; try{ img=$('#sig-canvas').toDataURL('image/png'); }catch(e){}
+  const body={reception_date:$('#pv-date').value||today(),reception_nom:nom,reception_img:img,reception_reserves:($('#pv-res').value||'').trim()||null,avancement:100};
+  try{
+    await db('devis',{method:'PATCH',query:`?id=eq.${id}`,body});
+    const d=S.devis.find(x=>x.id===id); if(d) Object.assign(d,body);
+    closeFModal(); viewDepenses(); openPV(id);
+  }catch(e){ msg.innerHTML=`<div class="msg err">${esc(e.message)}</div>`; btn.disabled=false; btn.textContent='Valider la réception'; }
+};
+window.openPV=(id)=>{
+  const d=S.devis.find(x=>x.id===id); if(!d) return;
+  const co=S.company||{}; const cl=S.clients.find(c=>c.id===d.client_id)||{};
+  const res=d.reception_reserves;
+  _curDoc={ title:`PV de réception ${d.numero}`, filename:`PV-reception-${d.numero}.pdf`, clientEmail:cl.email||'',
+    subject:`Procès-verbal de réception — ${co.nom||'Batix'}`,
+    body:`Bonjour,\n\nVeuillez trouver ci-joint le procès-verbal de réception des travaux (devis ${d.numero}).\n\nCordialement,\n${co.nom||''}` };
+  const inner=`<div class="doc" id="doc-el">
+    <div class="dhead">
+      <div>
+        ${co.logo_url?`<img src="${esc(co.logo_url)}" crossorigin="anonymous" style="max-height:54px;max-width:200px;margin-bottom:10px;object-fit:contain">`:''}
+        <div class="dtitle-co">${esc(co.nom||'')}</div>
+        <div class="dco">${co.adresse?esc(co.adresse)+'<br>':''}${co.telephone?esc(co.telephone)+'<br>':''}${co.email?esc(co.email)+'<br>':''}${co.siret?'SIRET '+esc(co.siret):''}</div>
+      </div>
+      <div><div class="dbig" style="font-size:17px;line-height:1.2;word-break:normal;hyphens:none">PROCÈS-VERBAL<br>DE RÉCEPTION</div><div class="dmeta">Réf. devis : ${esc(d.numero)}</div><div class="dmeta">Date : ${fdate(d.reception_date)}</div></div>
+    </div>
+    <div class="dclient"><div class="dlabel">Maître d'ouvrage (client)</div><div class="dclient-name">${esc(d.clients?.nom||cl.nom||'')}</div><div class="dclient-adr">${cl.adresse?esc(cl.adresse):''}</div></div>
+    ${d.description_chantier?`<div class="ddesc">${esc(d.description_chantier)}</div>`:''}
+    <div style="font-size:13.5px;line-height:1.6;color:#1a1f2e;margin:16px 0">
+      <p>Le maître d'ouvrage soussigné, après avoir procédé à la visite des travaux réalisés par l'entreprise <b>${esc(co.nom||'')}</b> au titre du devis <b>${esc(d.numero)}</b> d'un montant de <b>${eur(d.total)} HT</b>, déclare prononcer la réception des travaux à la date du <b>${fdate(d.reception_date)}</b> :</p>
+      <p style="margin:10px 0 4px"><b>${res?'☑ Avec les réserves suivantes :':'☑ Sans réserve.'}</b></p>
+      ${res?`<div style="border:1px solid #d6dae5;border-radius:8px;padding:10px 12px;white-space:pre-wrap">${esc(res)}</div><p style="font-size:12px;color:#555;margin-top:8px">L'entreprise s'engage à lever les réserves ci-dessus dans un délai convenu avec le maître d'ouvrage.</p>`:''}
+      <p style="font-size:12px;color:#555;margin-top:10px">La réception marque le point de départ des garanties légales : garantie de parfait achèvement (1 an), garantie biennale (2 ans) et garantie décennale (10 ans)${co.assurance?' — assurance décennale : '+esc(co.assurance):''}.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px">
+      <div style="border:1px solid #d6dae5;border-radius:8px;padding:10px;min-height:120px"><div class="dlabel">Le maître d'ouvrage</div><div style="font-size:13px;margin:4px 0">${esc(d.reception_nom||'')}</div>${d.reception_img?`<img src="${d.reception_img}" style="max-width:100%;max-height:90px">`:''}</div>
+      <div style="border:1px solid #d6dae5;border-radius:8px;padding:10px;min-height:120px"><div class="dlabel">L'entreprise</div><div style="font-size:13px;margin:4px 0">${esc(co.titulaire_compte||co.nom||'')}</div></div>
+    </div>
+    <div class="dfoot">${esc(co.nom||'')}${co.siret?' — SIRET '+esc(co.siret):''}${co.adresse?' — '+esc(co.adresse):''}${co.telephone?' — Tél. '+esc(co.telephone):''}</div>
+  </div>`;
+  $('#doc-wrap').innerHTML=docToolbar()+inner;
+  $('#doc-wrap').classList.remove('hidden'); document.body.style.overflow='hidden';
+};
 window.setAvancement=async(id,val)=>{ try{ await db('devis',{method:'PATCH',query:`?id=eq.${id}`,body:{avancement:+val}}); const d=S.devis.find(x=>x.id===id); if(d)d.avancement=+val; }catch(e){} };
 window.addHeure=async()=>{
   const ouvrier_id=$('#hr-ouv')?.value||null, metier=$('#hr-metier')?.value||null;
