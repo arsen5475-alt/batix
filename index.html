@@ -283,6 +283,7 @@ textarea.inp{resize:vertical;min-height:64px}
   .nav{display:none}
   .topbar{position:static}
   #app{padding-bottom:82px}
+  body:has(#e-save) .bottomnav, body.kb .bottomnav{display:none!important}
   .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--bg-2);border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom));justify-content:space-around;z-index:20}
   .bottomnav button{background:none;border:none;color:var(--faint);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;padding:4px 12px;border-radius:10px}
   .bottomnav button.on{color:var(--accent)}
@@ -1233,6 +1234,7 @@ function viewEditor(){
     <div class="panel">
       <label class="fld"><span>Note (facultatif)</span><textarea class="inp" id="e-notes" placeholder="Conditions, délais…">${esc(ED.notes)}</textarea></label>
     </div>
+    <div id="ed-msg2"></div>
     <div class="editor-actions">
       <button class="btn ghost" onclick="go('dash')">Annuler</button>
       <button class="btn" id="e-save">Enregistrer le devis</button>
@@ -1300,7 +1302,7 @@ window.calcTotal=()=>{
 };
 
 async function saveDevis(){
-  const btn=$('#e-save'); const em=$('#ed-msg');
+  const btn=$('#e-save'); const em0=$('#ed-msg'), em2=$('#ed-msg2'); const em={ set innerHTML(v){ if(em0) em0.innerHTML=v; if(em2){ em2.innerHTML=v; if(v) em2.scrollIntoView({block:'center',behavior:'smooth'}); } } }; em.innerHTML='';
   ED.numero=$('#e-num').value.trim(); ED.date=$('#e-date').value;
   ED.client_id=$('#e-client').value; ED.newClient=$('#e-newclient').value.trim(); ED.newAddr=$('#e-newaddr').value.trim(); ED.notes=$('#e-notes').value;
   ED.descChantier=$('#e-desc')?.value.trim()||''; ED.acompte=$('#e-acompte')?.value||''; ED.duree=$('#e-duree')?.value.trim()||''; ED.tva=$('#e-tva')?.value??ED.tva;
@@ -2243,6 +2245,9 @@ window.openDoc = id=>{
 window.closeDoc=()=>{$('#doc-wrap').classList.add('hidden');$('#doc-wrap').innerHTML='';document.body.style.overflow='';};
 $('#doc-wrap').addEventListener('click',e=>{ if(e.target.id==='doc-wrap') closeDoc(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeDoc(); });
+// iOS : pendant la saisie on masque la barre du bas, et on recale l'écran à la fermeture du clavier
+document.addEventListener('focusin',e=>{ if(e.target.matches&&e.target.matches('input,textarea,select')) document.body.classList.add('kb'); });
+document.addEventListener('focusout',()=>{ setTimeout(()=>{ const a=document.activeElement; if(!(a&&a.matches&&a.matches('input,textarea,select'))){ document.body.classList.remove('kb'); window.scrollTo(window.scrollX,window.scrollY); } },120); });
 
 /* ---- CLIENTS ---- */
 function clientStats(id){ const ds=S.devis.filter(d=>d.client_id===id); return {n:ds.length, tot:ds.reduce((s,d)=>s+(+d.total||0),0)}; }
@@ -2917,7 +2922,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-22-0008';
+const BATIX_VERSION='2026-12-22-0030';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
