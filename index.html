@@ -489,6 +489,21 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
 .alerts .al .i{font-size:16px} .alerts .al .g{margin-left:auto;color:var(--faint);font-size:18px}
 #dict-btn.rec{background:var(--bad);color:#fff;border-color:var(--bad);animation:recpulse 1.2s infinite}
 @keyframes recpulse{50%{opacity:.6}}
+
+/* === Ordinateur : menu latéral groupé === */
+.nav-g{display:none}
+@media(min-width:821px){
+  #app{max-width:none!important;padding:0 32px 60px 272px!important}
+  #app .topbar{position:fixed!important;top:0;left:0;bottom:0;width:240px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;padding:22px 14px 16px!important;border-bottom:none!important;border-right:1px solid var(--line);overflow-y:auto;z-index:30;box-shadow:none!important}
+  #app .topbar .brand{padding:0 8px 14px}
+  #app .nav{flex-direction:column;gap:2px;overflow:visible!important}
+  #app .nav-g{display:block;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:14px 10px 6px}
+  #app .nav button{text-align:left;width:100%;padding:9px 12px!important;font-size:14px;border-radius:10px}
+  #app .nav button.on{box-shadow:inset 3px 0 var(--accent)!important}
+  #app .who{display:flex!important;flex-direction:column;align-items:stretch;gap:10px;margin-top:auto;padding:14px 8px 0;border-top:1px solid var(--line)}
+  #app .who .co{display:block!important;text-align:left}
+  #view{max-width:1100px;margin:0 auto;padding-top:24px}
+}
 </style>
 </head>
 <body>
@@ -526,19 +541,25 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
   <div class="topbar">
     <div class="brand"><span class="glyph">B</span> Batix</div>
     <div class="nav">
-      <button data-view="accueil" class="on">Accueil</button>
-      <button data-view="dash">Devis</button>
-      <button data-view="chantiers">Chantiers</button>
-      <button data-view="agenda">Agenda</button>
-      <button data-view="factures">Factures</button>
-      <button data-view="compta">Comptabilité</button>
-      <button data-view="tresorerie">Trésorerie</button>
-      <button data-view="clients">Clients</button>
-      <button data-view="biblio">Bibliothèque</button>
-      <button data-view="ouvriers">Brigade</button>
-      <button data-view="analyse">Analyse</button>
-      <button data-view="carte">Carte</button>
-      <button data-view="settings">Mon entreprise</button><button onclick="openProStudio()" class="pro-nav">⚡ Batix Pro</button>
+      <span class="nav-g">Principal</span>
+      <button data-view="accueil" class="on">🏠 Accueil</button>
+      <button data-view="dash">📄 Devis</button>
+      <button data-view="factures">🧾 Factures</button>
+      <button data-view="agenda">📅 Agenda</button>
+      <span class="nav-g">Chantiers</span>
+      <button data-view="chantiers">🏗️ Chantiers</button>
+      <button data-view="ouvriers">👷 Brigade</button>
+      <button data-view="biblio">📚 Bibliothèque</button>
+      <span class="nav-g">Finances</span>
+      <button data-view="compta">📒 Comptabilité</button>
+      <button data-view="tresorerie">💶 Trésorerie</button>
+      <button data-view="analyse">📊 Analyse</button>
+      <span class="nav-g">Clients</span>
+      <button data-view="clients">👥 Clients</button>
+      <button data-view="carte">🗺️ Carte</button>
+      <span class="nav-g">Entreprise</span>
+      <button data-view="settings">🏢 Mon entreprise</button>
+      <button onclick="openProStudio()" class="pro-nav">⚡ Batix Pro</button>
     </div>
     <div class="who">
       <div class="co"><b id="w-co">—</b><span id="w-mail">—</span></div>
