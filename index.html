@@ -466,6 +466,18 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
 .pro-kpi{font-family:'Space Grotesk';font-size:27px;font-weight:700;margin-top:6px}.pro-list{display:grid;gap:8px;margin-top:14px}.pro-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:10px;background:rgba(255,255,255,.02)}
 .pro-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pro-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.pro-chat{min-height:210px;max-height:360px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:12px;background:#090e1b}.pro-bubble{padding:10px 12px;border-radius:10px;margin-bottom:8px;font-size:13px;white-space:pre-wrap}.pro-bubble.bot{background:rgba(255,255,255,.055);color:var(--ink)}.pro-bubble.me{background:var(--accent-dim);margin-left:15%;color:#ffd6c2}.pro-input{display:flex;gap:8px;margin-top:10px}.pro-input input{flex:1}.pro-tag{font-size:10px;color:var(--ok);border:1px solid rgba(61,220,151,.25);padding:3px 7px;border-radius:99px}
 @media(max-width:800px){.pro-grid,.pro-two{grid-template-columns:1fr}.pro-body{padding:13px}#pro-studio{padding:8px}.pro-head{padding:15px}}
+
+/* === Menu mobile : 5 boutons + feuille "Plus" === */
+#plus-sheet{position:fixed;inset:0;z-index:60;background:rgba(3,6,14,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end}
+#plus-sheet.hidden{display:none}
+.plus-panel{width:100%;background:var(--bg-2);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(0,0,0,.45)}
+.plus-grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 14px}
+.plus-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.plus-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);font-size:22px;cursor:pointer}
+.plus-grid button span{font-size:12px;font-weight:600;color:var(--muted)}
+.plus-grid button.on{border-color:var(--accent)}
+.plus-grid button.on span{color:var(--accent)}
+.bottomnav button{flex:1}
 </style>
 </head>
 <body>
@@ -526,9 +538,27 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
   <div class="bottomnav">
     <button data-view="accueil" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Accueil</button>
     <button data-view="dash"><svg viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/></svg>Devis</button>
-    <button data-view="agenda"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Agenda</button>
     <button data-view="factures"><svg viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Factures</button>
-    <button data-view="clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0"/></svg>Clients</button><button onclick="openProStudio()"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-14h-7z"/></svg>Pro</button>
+    <button data-view="agenda"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Agenda</button>
+    <button id="bn-plus" onclick="openPlus()"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Plus</button>
+  </div>
+  <div id="plus-sheet" class="hidden" onclick="if(event.target===this)closePlus()">
+    <div class="plus-panel">
+      <div class="plus-grab"></div>
+      <div class="plus-grid">
+        <button data-pv="chantiers">🏗️<span>Chantiers</span></button>
+        <button data-pv="clients">👥<span>Clients</span></button>
+        <button data-pv="compta">📒<span>Comptabilité</span></button>
+        <button data-pv="tresorerie">💶<span>Trésorerie</span></button>
+        <button data-pv="biblio">📚<span>Bibliothèque</span></button>
+        <button data-pv="ouvriers">👷<span>Brigade</span></button>
+        <button data-pv="analyse">📊<span>Analyse</span></button>
+        <button data-pv="carte">🗺️<span>Carte</span></button>
+        <button data-pv="settings">🏢<span>Mon entreprise</span></button>
+        <button data-pv="__pro">⚡<span>Batix Pro</span></button>
+      </div>
+      <button class="btn ghost block" onclick="closePlus();clearSession();location.reload()">Quitter</button>
+    </div>
   </div>
 </div>
 
@@ -772,9 +802,15 @@ async function enterApp(){
   go('accueil');
 }
 $('#logout').onclick = ()=>{ clearSession(); location.reload(); };
-document.querySelectorAll('.nav button, .bottomnav button').forEach(b=>b.onclick=()=>go(b.dataset.view));
+document.querySelectorAll('.nav button[data-view], .bottomnav button[data-view]').forEach(b=>b.onclick=()=>go(b.dataset.view));
+const PLUS_VIEWS=['chantiers','clients','compta','tresorerie','biblio','ouvriers','analyse','carte','settings'];
+window.openPlus=()=>{ document.querySelectorAll('#plus-sheet [data-pv]').forEach(b=>b.classList.toggle('on',b.dataset.pv===window._curView)); $('#plus-sheet').classList.remove('hidden'); };
+window.closePlus=()=>$('#plus-sheet').classList.add('hidden');
+document.querySelectorAll('#plus-sheet [data-pv]').forEach(b=>b.onclick=()=>{ closePlus(); if(b.dataset.pv==='__pro') openProStudio(); else go(b.dataset.pv); });
 function go(v){
+  window._curView=v;
   document.querySelectorAll('.nav button, .bottomnav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
+  const bp=document.getElementById('bn-plus'); if(bp) bp.classList.toggle('on',PLUS_VIEWS.includes(v));
   if(v==='accueil') viewAccueil();
   if(v==='dash') viewDash();
   if(v==='chantiers') viewChantiers();
