@@ -1182,6 +1182,7 @@ function detectMat(txt){
   if(/(fourniture\s+et\s+pose|materiel\s+(compris|inclus)|avec\s+(le\s+)?materiel|fourni\s+par\s+(l.?)?entreprise|с\s+материалом|наш\s+материал)/.test(t)) return 'entreprise';
   return matDefaut();
 }
+window.assistOpenExtra=()=>{ if(!_aiExtra.length){ alert('Ajoute d\'abord au moins un poste avec « Ajouter ».'); return; } const t=($('#assist-txt')?.value||'').trim(); _assistImgs=[]; applyAILines([],t); };
 window.manualFromAssist=()=>{ const t=($('#assist-txt')?.value||'').trim(); newDevis(); ED.descChantier=t; ED.mat=detectMat(t); go('editor'); };
 window.newDevis = ()=>{
   ED={ numero:nextNum('DEV',S.devis), date:today(), client_id:'', newClient:'', newAddr:'', mat:matDefaut(), notes:'',
@@ -2759,7 +2760,7 @@ window.assistAI=async()=>{
   if(msg) msg.innerHTML=''; if(btn){ btn.disabled=true; btn.textContent='✨ Création du devis…'; }
   try{
     const lines=await fetchAILines(t,_assistImgs);
-    if(!lines.length){ const q=_aiDraft&&_aiDraft.questions||[]; if(q.length){ if(msg) msg.innerHTML=`<div class="msg" style="text-align:left"><b>Précise d'abord :</b><ul style="margin:6px 0 0 18px">${q.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`; if(btn){ btn.disabled=false; btn.textContent="✨ Créer le devis avec l'IA"; } return; }
+    if(!lines.length){ const q=_aiDraft&&_aiDraft.questions||[]; const sg=_aiDraft&&_aiDraft.suggestions||[]; if(q.length||sg.length){ _aiExtra=[]; if(msg) msg.innerHTML=aiDraftNotes()+(sg.length?`<div style="margin-top:10px"><button class="btn" onclick="assistOpenExtra()">Ouvrir le devis avec les postes ajoutés</button><div class="muted" style="font-size:12px;margin-top:6px">Ou précise la demande ci-dessus et relance l'IA.</div></div>`:''); if(btn){ btn.disabled=false; btn.textContent="✨ Créer le devis avec l'IA"; } return; }
       throw new Error('Aucune ligne générée — reformule la description.'); }
     _assistImgs=[];
     applyAILines(lines,t);
@@ -2966,7 +2967,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-22-2320';
+const BATIX_VERSION='2026-12-22-2312';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();

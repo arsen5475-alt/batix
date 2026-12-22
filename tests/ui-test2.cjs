@@ -36,6 +36,12 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   assert.equal(out2.txt, 'Peinture 20 m² à 25 €'); assert.ok(/conservé/.test(out2.msg) && /Continuer à la main/.test(out2.msg)); assert.equal(out2.n, 0);
   const out3 = await p.evaluate(() => { manualFromAssist(); return { d: ED.descChantier, n: ED.lignes.length }; });
   assert.equal(out3.d, 'Peinture 20 m² à 25 €'); assert.deepEqual(errs, []);
+  // 3) photo seule, le modèle ne renvoie que des suggestions : on choisit, puis le devis s'ouvre avec « Prix à saisir »
+  mode = 'ok'; stub.lines = []; stub.suggestions = ['Remplacement carrelage sol', 'Faïence murale']; stub.questions = ['Dimensions de la pièce ?'];
+  const out4 = await p.evaluate(async () => { go('accueil'); await new Promise(z => setTimeout(z, 50)); document.getElementById('assist-txt').value = ''; _assistImgs = ['data:image/png;base64,iVBORw0KGgo=']; await assistAI();
+    const m = document.getElementById('assist-msg').textContent; aiSuggest(0, 1); assistOpenExtra();
+    return { m, l: ED.lignes.map(x => [x.categorie, x.src, x.montant]) }; });
+  assert.ok(/Dimensions de la pièce/.test(out4.m) && /Remplacement carrelage sol/.test(out4.m)); assert.deepEqual(out4.l, [['Remplacement carrelage sol', 'todo', '']]);
   console.log('UI test étape 2 OK', JSON.stringify({ calls, ligne: out.l[0], panne: out2.msg.slice(0, 60) }));
   await b.close();
 })().catch(e => { console.error('ECHEC', e.message); process.exit(1); });
