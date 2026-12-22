@@ -11,7 +11,7 @@ const MODEL = "claude-sonnet-5-5";
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { description, bibliotheque, images, tva, revision, channel } = await req.json();
+    const { description, bibliotheque, images, tva, revision, channel, mat } = await req.json();
     const key = Deno.env.get("ANTHROPIC_API_KEY");
     if (!key) return json({ error: "Clé API manquante côté serveur." }, 500);
     const desc = String(description || "").slice(0, 4000);
@@ -41,6 +41,15 @@ Deno.serve(async (req) => {
 
     const lib = (Array.isArray(bibliotheque) ? bibliotheque : []).slice(0, 300)
       .map((b: any) => ({ designation: String(b.designation || ""), unite: String(b.unite || ""), prix_unitaire: Number(b.prix_unitaire) || 0 }));
+    // Historique de l'entreprise : lu avec la session de l'utilisateur, donc filtré par la base (RLS) à SA société.
+    // Seuls désignation, unité, prix et date sont lus ; rien de l'historique n'est envoyé au modèle.
+    let history: unknown[] = [];
+    try {
+      const hr = await fetch(`${SB}/rest/v1/devis?select=date_devis,materiel_fourni_par,devis_lignes(categorie,unite,prix_unitaire,montant)&statut=eq.accepte&order=date_devis.desc&limit=150`,
+        { headers: { apikey: ANON, Authorization: authH } });
+      if (hr.ok) history = ((await hr.json()) as any[]).flatMap((d) => (d.devis_lignes || []).map((x: any) => ({
+        designation: x.categorie, unite: x.unite || "forfait", prix: (x.unite && x.unite !== "forfait") ? x.prix_unitaire : x.montant, date: d.date_devis, mat: d.materiel_fourni_par })));
+    } catch (_) { history = []; }
     const catalogue = lib.map((b) => `- ${b.designation} | ${b.unite} | ${b.prix_unitaire}€`).join("\n");
     const userText = `<demande>\n${desc || "(aucun texte — photos uniquement)"}\n</demande>`;
 
@@ -61,7 +70,7 @@ Deno.serve(async (req) => {
     let draft;
     try {
       draft = buildDraft(JSON.parse(i >= 0 && j > i ? text.slice(i, j + 1) : text), { description: desc, bibliotheque: lib, tvaRate: Number(tva) || 0, revision: Number(revision) || 1,
-        hasImages: imgs.length > 0, photos: imgs.length, channel: imgs.length && !desc.trim() ? "photo" : channel });
+        hasImages: imgs.length > 0, photos: imgs.length, history, mat, channel: imgs.length && !desc.trim() ? "photo" : channel });
     } catch (_) {
       await refund();
       const tooLong = data?.stop_reason === "max_tokens";

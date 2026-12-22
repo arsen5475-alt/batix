@@ -1307,8 +1307,8 @@ function renderLignes(){
       <select class="inp" onchange="ED.lignes[${i}].unite=this.value;renderLignes()">
         ${['m²','ml','u','h','forfait'].map(u=>`<option ${l.unite===u?'selected':''}>${u}</option>`).join('')}
       </select>
-      <input class="inp" type="number" step="0.01" placeholder="P.U." value="${l.prix_unitaire??''}" ${forfait?'disabled':''} oninput="ED.lignes[${i}].prix_unitaire=this.value;ED.lignes[${i}].src=this.value===''?'':'user';updateAmt(${i});refreshMeta(${i})">
-      <input class="inp" id="m-${i}" type="number" step="0.01" placeholder="Montant" value="${l.montant??''}" ${forfait?'':'readonly'} oninput="ED.lignes[${i}].montant=this.value;ED.lignes[${i}].src=this.value===''?'':'user';calcTotal();refreshMeta(${i})">
+      <input class="inp" type="number" step="0.01" placeholder="P.U." value="${l.prix_unitaire??''}" ${forfait?'disabled':''} oninput="ED.lignes[${i}].prix_unitaire=this.value;ED.lignes[${i}].src=this.value===''?'':'user';ED.lignes[${i}]._saved=false;updateAmt(${i});refreshMeta(${i})">
+      <input class="inp" id="m-${i}" type="number" step="0.01" placeholder="Montant" value="${l.montant??''}" ${forfait?'':'readonly'} oninput="ED.lignes[${i}].montant=this.value;ED.lignes[${i}].src=this.value===''?'':'user';ED.lignes[${i}]._saved=false;calcTotal();refreshMeta(${i})">
       <button class="del" onclick="delLigne(${i})">×</button>
       <div class="ligne-meta" id="meta-${i}">${lineMeta(l,i)}</div>
     </div>`;}).join('');
@@ -1323,32 +1323,46 @@ window.updateAmt=i=>{
   }
   calcTotal();
 };
-function _inBiblio(l){ const k=(l.categorie||'').trim().toLowerCase(); return !!k && (S.biblio||[]).some(b=>(b.designation||'').trim().toLowerCase()===k); }
+function _bibEntry(l){ const k=(l.categorie||'').trim().toLowerCase(); return k ? (S.biblio||[]).find(b=>(b.designation||'').trim().toLowerCase()===k && (b.unite||'forfait')===(l.unite||'forfait')) : null; }
+function _inBiblio(l){ return !!_bibEntry(l); }
+function workKeyJS(s){ const stop=new Set(['de','des','du','la','le','les','d','l','et','en','a','au','aux','un','une','sur','pour','avec']);
+  return [...new Set(String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9²]+/).filter(w=>w&&!stop.has(w)).map(w=>w.length>3&&/[sx]$/.test(w)?w.slice(0,-1):w))].sort().join(' '); }
 function lineMeta(l,i){
   const price = l.unite==='forfait' ? +l.montant : +l.prix_unitaire;
   let h='';
   if(l.src==='ia') h+=`<span class="tag-ia" title="Prix proposé par l'IA : il n'a été ni saisi ni trouvé dans votre bibliothèque">⚠️ Estimation IA à confirmer</span><button class="btn-mini" onclick="confirmPrice(${i})">✓ Confirmer ce prix</button>`;
   else if(l.src==='user') h+=`<span class="tag-ok" title="${esc(l.evidence?'Dans la demande : « '+l.evidence+' »':'Prix saisi par vous')}">✓ Prix saisi</span>`;
   else if(l.src==='biblio') h+=`<span class="tag-src" title="${esc(l.library_ref?'Bibliothèque : '+l.library_ref:'Prix de votre bibliothèque')}">📚 Bibliothèque</span>`;
-  else if(l.src==='hist') h+=`<span class="tag-src">🕘 Historique</span>`;
+  else if(l.src==='hist') h+=`<span class="tag-src" title="Prix repris de vos devis acceptés">🕘 Historique${l.hist?` · médiane de ${l.hist.count} devis${l.hist.last_date?' · dernier le '+String(l.hist.last_date).slice(0,10).split('-').reverse().join('/'):''}`:''}</span>`;
   else if(l.src==='todo') h+=`<span class="tag-ia">Prix à saisir</span>`;
   else if(l.src==='unk' && price>0) h+=`<span class="tag-src" style="opacity:.7">Source inconnue</span>`;
+  if((l.src==='todo'||l.src==='ia')&&l.options&&l.options.length) h+=l.options.map((o,k)=>`<button class="btn-mini" onclick="useOption(${i},${k})" title="${esc(o.source==='library'?'Votre bibliothèque':'Vos devis acceptés'+(o.count?' ('+o.count+')':''))}">${o.source==='library'?'📚':'🕘'} ${eur(o.prix)} — ${esc(o.label)}</button>`).join('');
   if(l.origin==='photo') h+=`<span class="tag-src" title="Poste repéré sur la photo : quantité et prix à saisir par vous">📷 Vu sur photo</span>`;
-  if(l._saved) h+=`<span class="tag-ok">✓ Ajouté à la bibliothèque</span>`;
-  else if((l.categorie||'').trim() && price>0 && !_inBiblio(l)) h+=`<button class="btn-mini" onclick="saveToBiblio(${i})">＋ Enregistrer ce prix dans la bibliothèque</button>`;
+  if(l._saved) h+=`<span class="tag-ok">✓ Prix mémorisé</span>`;
+  else if((l.categorie||'').trim() && price>0){ const be=_bibEntry(l);
+    if(!be) h+=`<button class="btn-mini" onclick="saveToBiblio(${i})">＋ Mémoriser ce prix</button>`;
+    else if(Math.abs((+be.prix_unitaire||0)-price)>0.005) h+=`<button class="btn-mini" onclick="saveToBiblio(${i})" title="Remplace le prix mémorisé pour vos prochains devis. Pour une remise ponctuelle, ne mémorisez pas.">↻ Mémoriser ce nouveau prix (actuel : ${eur(be.prix_unitaire)})</button>`; }
   return h;
 }
+window.useOption=(i,k)=>{ const l=ED.lignes[i], o=l&&l.options&&l.options[k]; if(!o) return;
+  if(l.unite==='forfait') l.montant=o.prix; else { l.prix_unitaire=o.prix; const q=+l.quantite||0; l.montant=q?Math.round(q*o.prix*100)/100:''; }
+  l.src=o.source==='library'?'biblio':'hist'; l.library_ref=o.source==='library'?o.label:''; l.hist=o.source==='history'?{count:o.count,last_date:o.last_date}:null; l.options=[]; renderLignes(); };
 window.confirmPrice=i=>{ const l=ED.lignes[i]; if(!l) return; l.src='user'; refreshMeta(i); };
 window.refreshMeta=i=>{ const el=$('#meta-'+i); if(el&&ED.lignes[i]) el.innerHTML=lineMeta(ED.lignes[i],i); };
 window.saveToBiblio=async i=>{
   const l=ED.lignes[i]; if(!l) return;
   const forfait=l.unite==='forfait';
   const prix=forfait?(+l.montant||0):(+l.prix_unitaire||0);
+  if(l._saving) return; l._saving=true;
   try{
-    const r=await db('bibliotheque',{method:'POST',prefer:'return=representation',body:{company_id:S.company.id,type:'ouvrage',designation:(l.categorie||'').trim(),description:(l.description||'').trim()||null,unite:l.unite||'forfait',prix_unitaire:prix}});
-    if(r&&r[0]) (S.biblio=S.biblio||[]).push(r[0]);
-    l.src=''; l._saved=true; refreshMeta(i);
-  }catch(e){ const el=$('#meta-'+i); if(el) el.innerHTML+=`<span style="color:var(--bad);font-size:12px">Erreur : ${esc(e.message||String(e))}</span>`; }
+    const be=_bibEntry(l); const old=be?(+be.prix_unitaire||0):null;
+    if(be){ await db('bibliotheque',{method:'PATCH',query:`?id=eq.${be.id}`,body:{prix_unitaire:prix}}); be.prix_unitaire=prix; }
+    else { const r=await db('bibliotheque',{method:'POST',prefer:'return=representation',body:{company_id:S.company.id,type:'ouvrage',designation:(l.categorie||'').trim(),description:(l.description||'').trim()||null,unite:l.unite||'forfait',prix_unitaire:prix}});
+      if(r&&r[0]) (S.biblio=S.biblio||[]).push(r[0]); }
+    // journal de la décision (n'empêche jamais l'enregistrement du prix)
+    db('price_feedback',{method:'POST',body:{company_id:S.company.id,work_key:workKeyJS(l.categorie),designation:(l.categorie||'').trim(),unit:l.unite||'forfait',scope:ED.mat||null,old_price:old,new_price:prix,source:SRC_DB[l.src]||'user'}}).catch(()=>{});
+    l.src='biblio'; l.library_ref=(l.categorie||'').trim(); l._saved=true; l._saving=false; refreshMeta(i);
+  }catch(e){ l._saving=false; const el=$('#meta-'+i); if(el) el.innerHTML+=`<span style="color:var(--bad);font-size:12px">Erreur : ${esc(e.message||String(e))}</span>`; }
 };
 window.addLigne=()=>{ED.lignes.push({categorie:'',description:'',quantite:'',unite:'m²',prix_unitaire:'',montant:''});renderLignes();};
 window.delLigne=i=>{ED.lignes.splice(i,1);if(!ED.lignes.length)ED.lignes.push({categorie:'',description:'',quantite:'',unite:'m²',prix_unitaire:'',montant:''});renderLignes();};
@@ -2906,7 +2920,7 @@ async function _fetchAILines(t,images=[]){
   const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),75000);
   const channel=(images&&images.length&&!t)?'photo':(window._aiVoice?'voice':'text');
   let r; try{ r=await fetch(AI_FN,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.token||SUPABASE_KEY}`,'apikey':SUPABASE_KEY},body:JSON.stringify({
-    description:t, images:(images||[]).slice(0,3), channel, tva:(S.company&&S.company.tva_applicable?20:0),
+    description:t, images:(images||[]).slice(0,3), channel, mat:detectMat(t), tva:(S.company&&S.company.tva_applicable?20:0),
     bibliotheque:(S.biblio||[]).map(b=>({designation:b.designation,unite:b.unite,prix_unitaire:b.prix_unitaire}))
   })}); }catch(e){ throw new Error(e.name==='AbortError'?'L\'IA met trop de temps à répondre. Votre texte est conservé : réessayez ou continuez à la main.':'Connexion impossible. Votre texte est conservé : réessayez ou continuez à la main.'); }
   finally{ clearTimeout(timer); }
@@ -2917,7 +2931,7 @@ async function _fetchAILines(t,images=[]){
   _aiDraft = d.draft||null;
   if(d.draft) return (d.lignes||[]).map((x,i)=>{ const forfait=x.unite==='forfait'; const pu=x.prix_unitaire;
     return {categorie:x.categorie||'',description:x.description||'',quantite:forfait?'':(x.quantite??''),unite:x.unite||'forfait',prix_unitaire:forfait?'':(pu??''),
-      montant:x.montant??'',ordre:i,src:pu==null?'todo':(SRC_ED[x.price_source]||'ia'),evidence:x.evidence||'',library_ref:x.library_ref||'',origin:x.origin||'text'}; });
+      montant:x.montant??'',ordre:i,src:pu==null?'todo':(SRC_ED[x.price_source]||'ia'),evidence:x.evidence||'',library_ref:x.library_ref||'',origin:x.origin||'text',hist:x.history||null,options:x.options||[]}; });
   return (d.lignes||[]).map((x,i)=>{ const forfait=(x.unite==='forfait'||!x.quantite); const q=forfait?1:(+x.quantite||1); const pu=+x.prix_unitaire||0; const inB=(S.biblio||[]).some(b=>Math.abs((+b.prix_unitaire||0)-pu)<0.005 && pu>0);
     const src = x.source==='bibliotheque' ? 'biblio' : (x.source==='estimation' ? 'ia' : (inB?'biblio':'ia'));
     return {categorie:x.categorie||'',description:x.description||'',quantite:forfait?'':q,unite:forfait?'forfait':(x.unite||'forfait'),prix_unitaire:forfait?'':pu,montant:forfait?pu:Math.round(q*pu*100)/100,ordre:i,src}; });
@@ -2946,7 +2960,7 @@ function applyAILines(lines,desc){
   lines=(lines||[]).concat(_aiExtra.map(s=>({categorie:s,description:'',quantite:'',unite:'forfait',prix_unitaire:'',montant:'',src:'todo'}))); _aiExtra=[];
   ED={ numero:nextNum('DEV',S.devis), date:today(), client_id:'', newClient:'', newAddr:'', mat:detectMat(desc), notes:'',
        descChantier:desc||'', acompte:'', duree:'', tva:(S.company&&S.company.tva_applicable?20:0),
-       lignes:(lines||[]).map(x=>({categorie:x.categorie||'',description:x.description||'',quantite:x.quantite??'',unite:x.unite||'forfait',prix_unitaire:x.prix_unitaire??'',montant:x.montant??'',src:x.src||'',evidence:x.evidence||'',library_ref:x.library_ref||'',origin:x.origin||''})) };
+       lignes:(lines||[]).map(x=>({categorie:x.categorie||'',description:x.description||'',quantite:x.quantite??'',unite:x.unite||'forfait',prix_unitaire:x.prix_unitaire??'',montant:x.montant??'',src:x.src||'',evidence:x.evidence||'',library_ref:x.library_ref||'',origin:x.origin||'',hist:x.hist||null,options:x.options||[]})) };
   const d=_aiDraft; if(d){ const q=(d.questions||[]), w=(d.warnings||[]).filter(x=>x.code!=='champ_inconnu');
     if(q.length||w.length) ED.aiNotes=(q.length?`<b>Questions à préciser avant d'envoyer</b><ul style="margin:6px 0 8px 18px">${q.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+(w.length?`<div style="font-size:12.5px;color:var(--muted)">${w.map(x=>'• '+esc(x.message)).join('<br>')}</div>`:''); }
   closeProStudio(); go('editor');
@@ -3074,7 +3088,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-22-2332';
+const BATIX_VERSION='2026-12-22-2358';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
