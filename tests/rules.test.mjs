@@ -1,7 +1,7 @@
 // Tests déterministes (réponses du modèle simulées = STUBS). Lancer : node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDraft, toLegacy, totals, lineCents, pricesInText } from '../supabase/functions/ai-devis-v2/rules.js';
+import { buildDraft, toLegacy, totals, lineCents, pricesInText, workKey, median } from '../supabase/functions/ai-devis-v2/rules.js';
 
 const T1 = 'TEST BATIX — Peinture murs 20 m² à 25 €/m² HT et pose de plinthes 10 ml à 8 €/ml HT. Deux lignes uniquement.';
 const ok = { lines: [
@@ -126,4 +126,51 @@ test('texte — quantité calculée par le modèle (4 m × 2,5 m) : signalée à
   const r = { lines: [{ designation: 'Peinture mur', description: '', quantity: 10, unit: 'm²', unit_price_ht: 25, price_basis: 'user', evidence: 'à 25 €/m²', library_ref: null, origin: 'text' }] };
   const d = buildDraft(r, { description: 'Peinture mur de 4 m par 2,5 m à 25 €/m²', bibliotheque: [] });
   assert.equal(d.lines[0].quantity, '10'); assert.equal(d.lines[0].needs_review, true); assert.ok(d.warnings.some((w) => w.code === 'quantite_deduite'));
+});
+
+// ---------- Étape 3 : mémoire de l'entreprise (bibliothèque + historique) ----------
+const H = [
+  { designation: 'Peinture des murs', unite: 'm²', prix: 24, date: '2026-09-01', mat: 'entreprise' },
+  { designation: 'Peinture murs', unite: 'm²', prix: 26, date: '2026-10-12', mat: 'entreprise' },
+  { designation: 'Peinture des murs', unite: 'm²', prix: 30, date: '2026-11-03', mat: 'entreprise' },
+  { designation: 'Peinture des murs', unite: 'm²', prix: 14, date: '2026-11-20', mat: 'client' },
+  { designation: 'Pose carrelage sol', unite: 'm²', prix: 45, date: '2026-08-02', mat: 'entreprise' },
+];
+const noPrice = (designation, qty = 20, unit = 'm²') => ({ lines: [{ designation, description: '', quantity: qty, unit, unit_price_ht: null, price_basis: 'none', evidence: null, library_ref: null, origin: 'text' }] });
+
+test('clé de travail et médiane', () => {
+  assert.equal(workKey('Peinture des murs'), workKey('peinture mur')); assert.notEqual(workKey('Peinture plafond'), workKey('Peinture murs'));
+  assert.equal(median([2400, 3000, 2600]), 2600); assert.equal(median([2400, 2600]), 2500);
+});
+
+test('historique — médiane des devis acceptés, même mode matériaux', () => {
+  const d = buildDraft(noPrice('Peinture murs'), { description: 'Peinture murs 20 m²', bibliotheque: [], history: H, mat: 'entreprise' });
+  const l = d.lines[0]; assert.equal(l.price_source, 'history'); assert.equal(l.unit_price_ht_cents, 2600);
+  assert.deepEqual([l.history.count, l.history.last_date], [3, '2026-11-03']); assert.equal(l.line_ht_cents, 52000); assert.equal(l.price_locked, false);
+  const c = buildDraft(noPrice('Peinture murs'), { description: 'Peinture murs 20 m², peinture fournie par le client', bibliotheque: [], history: H, mat: 'client' });
+  assert.equal(c.lines[0].unit_price_ht_cents, 1400); assert.equal(c.lines[0].needs_review, true); // un seul exemple
+});
+
+test('priorité — prix saisi > bibliothèque > historique > estimation IA', () => {
+  const lib = [{ designation: 'Peinture des murs', unite: 'm²', prix_unitaire: 32 }];
+  const u = buildDraft({ lines: [{ designation: 'Peinture murs', description: '', quantity: 20, unit: 'm²', unit_price_ht: 25, price_basis: 'user', evidence: '20 m² à 25 €', library_ref: null }] }, { description: 'Peinture murs 20 m² à 25 €', bibliotheque: lib, history: H });
+  assert.deepEqual([u.lines[0].price_source, u.lines[0].unit_price_ht_cents], ['user', 2500]);
+  const b = buildDraft(noPrice('Peinture murs'), { description: 'Peinture murs 20 m²', bibliotheque: lib, history: H });
+  assert.deepEqual([b.lines[0].price_source, b.lines[0].unit_price_ht_cents, b.lines[0].library_ref], ['library', 3200, 'Peinture des murs']);
+  const est = { lines: [{ designation: 'Peinture murs', description: '', quantity: 20, unit: 'm²', unit_price_ht: 99, price_basis: 'estimate', evidence: null, library_ref: null }] };
+  const h = buildDraft(est, { description: 'Peinture murs 20 m²', bibliotheque: [], history: H });
+  assert.deepEqual([h.lines[0].price_source, h.lines[0].unit_price_ht_cents], ['history', 2600]); // l'estimation IA de 99 € est écartée
+});
+
+test('correspondance approchante — proposée, jamais appliquée', () => {
+  const d = buildDraft(noPrice('Pose carrelage sol cuisine', 9), { description: 'Pose carrelage sol cuisine 9 m²', bibliotheque: [{ designation: 'Carrelage sol', unite: 'm²', prix_unitaire: 50 }], history: H });
+  const l = d.lines[0]; assert.equal(l.unit_price_ht_cents, null); assert.equal(l.price_source, null); assert.equal(d.totals.incomplete, true);
+  assert.deepEqual(l.options.map((o) => [o.source, o.cents]).sort(), [['history', 4500], ['library', 5000]]);
+  const far = buildDraft(noPrice('Dépose baignoire', 1, 'u'), { description: 'Dépose baignoire', bibliotheque: [], history: H });
+  assert.equal(far.lines[0].options.length, 0);
+});
+
+test('unité différente — pas de reprise de prix', () => {
+  const d = buildDraft(noPrice('Peinture murs', 1, 'forfait'), { description: 'Peinture murs', bibliotheque: [], history: H });
+  assert.equal(d.lines[0].price_source, null);
 });

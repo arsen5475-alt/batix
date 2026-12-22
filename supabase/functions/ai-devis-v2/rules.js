@@ -50,6 +50,15 @@ export function numbersInText(text) {
   return out;
 }
 
+// Clé de travail : mots significatifs, sans accents ni pluriels, triés (« Peinture des murs » = « peinture mur »)
+const STOP = new Set(['de', 'des', 'du', 'la', 'le', 'les', 'd', 'l', 'et', 'en', 'a', 'au', 'aux', 'un', 'une', 'sur', 'pour', 'avec']);
+export function workTokens(s) {
+  return norm(s).split(/[^a-z0-9²]+/).filter((w) => w && !STOP.has(w)).map((w) => (w.length > 3 && /[sx]$/.test(w) ? w.slice(0, -1) : w));
+}
+export function workKey(s) { return [...new Set(workTokens(s))].sort().join(' '); }
+function similarity(a, b) { const A = new Set(a.split(' ')), B = new Set(b.split(' ')); if (!a || !b) return 0; let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i); }
+export function median(nums) { const a = [...nums].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2); }
+
 function unitOf(u) {
   const k = norm(u).replace('m2', 'm²');
   if (['m²', 'ml', 'u', 'h', 'forfait'].includes(k)) return k;
@@ -80,7 +89,12 @@ export function buildDraft(raw, ctx) {
   const textPrices = pricesInText(src);
   const textNums = numbersInText(src);
   const hasImages = !!ctx.hasImages;
-  const lib = (ctx.bibliotheque || []).map((b) => ({ key: norm(b.designation), designation: b.designation, unit: unitOf(b.unite), cents: toCents(Number(b.prix_unitaire) || 0) }));
+  const lib = (ctx.bibliotheque || []).map((b) => ({ key: norm(b.designation), wkey: workKey(b.designation), designation: b.designation, unit: unitOf(b.unite), cents: toCents(Number(b.prix_unitaire) || 0) })).filter((b) => b.cents > 0);
+  // historique : lignes des devis acceptés de CETTE entreprise (filtrées par la base), même mode matériaux
+  const mat = ctx.mat === 'client' ? 'client' : 'entreprise';
+  const hist = (ctx.history || []).filter((h) => (h.mat === 'client' ? 'client' : 'entreprise') === mat)
+    .map((h) => ({ wkey: workKey(h.designation), designation: h.designation, unit: unitOf(h.unite), cents: toCents(Number(h.prix) || 0), date: h.date || null })).filter((h) => h.cents > 0 && h.wkey);
+  const histGroup = (rows) => ({ count: rows.length, median_cents: median(rows.map((r) => r.cents)), last_date: rows.map((r) => r.date).filter(Boolean).sort().pop() || null, designation: rows[0].designation });
 
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Réponse du modèle hors schéma.');
   for (const k of Object.keys(raw)) if (!ROOT_KEYS.includes(k)) warnings.push({ line_id: null, code: 'champ_inconnu', message: `Champ ignoré : ${k}` });
@@ -114,16 +128,28 @@ export function buildDraft(raw, ctx) {
     const taxTTC = norm(l.price_tax) === 'ttc';
 
     // --- source du prix : décidée ici, jamais par le modèle seul ---
-    let source = null, libraryRef = null, needsReview = false;
+    let source = null, libraryRef = null, needsReview = false, historyMeta = null;
+    const options = [];
     if (cents !== null) {
       const evHasPrice = evInText && pricesInText(evidence).includes(cents);
       const inText = textPrices.includes(cents);
       if (evHasPrice || (inText && norm(l.price_basis) === 'user')) source = 'user';
-      else {
-        const refN = norm(l.library_ref || l.designation);
-        const hit = lib.find((b) => b.cents === cents && b.cents > 0 && b.unit === unit && (b.key === refN || b.key === norm(l.designation)));
-        if (hit) { source = 'library'; libraryRef = hit.designation; }
-        else { source = 'ai'; needsReview = true; }
+    }
+    if (source !== 'user') {
+      // priorité : bibliothèque (correspondance exacte du travail et de l'unité), puis historique, puis estimation IA
+      const lk = workKey(l.designation), refN = norm(l.library_ref || '');
+      const hit = lib.find((b) => b.unit === unit && (b.wkey === lk || (refN && b.key === refN)));
+      const same = hist.filter((h) => h.unit === unit && h.wkey === lk);
+      if (hit) { source = 'library'; libraryRef = hit.designation; cents = hit.cents; }
+      else if (same.length) { historyMeta = histGroup(same); source = 'history'; cents = historyMeta.median_cents; if (same.length < 2) needsReview = true; }
+      else if (cents !== null) { source = 'ai'; needsReview = true; }
+      if (!hit && !same.length) {
+        // correspondances approchantes : proposées, jamais appliquées d'office
+        for (const b of lib) if (b.unit === unit && similarity(b.wkey, lk) >= 0.5) options.push({ source: 'library', label: b.designation, cents: b.cents });
+        const groups = new Map();
+        for (const h of hist) if (h.unit === unit && similarity(h.wkey, lk) >= 0.5) { if (!groups.has(h.wkey)) groups.set(h.wkey, []); groups.get(h.wkey).push(h); }
+        for (const rows of groups.values()) { const g = histGroup(rows); options.push({ source: 'history', label: g.designation, cents: g.median_cents, count: g.count, last_date: g.last_date }); }
+        options.splice(3);
       }
     }
     if (source === 'user' && taxTTC) {
@@ -139,7 +165,7 @@ export function buildDraft(raw, ctx) {
     return {
       id, designation, description, origin,
       quantity: qty === null ? null : String(qty), unit,
-      unit_price_ht_cents: cents, price_source: source, library_ref: libraryRef,
+      unit_price_ht_cents: cents, price_source: source, library_ref: libraryRef, history: historyMeta, options,
       evidence: evInText ? evidence : null, price_locked: source === 'user',
       line_ht_cents: cents !== null && qty !== null ? lineCents(qty, cents) : null,
       needs_review: needsReview,
@@ -164,7 +190,8 @@ export function toLegacy(draft) {
   return draft.lines.map((l) => {
     const pu = l.unit_price_ht_cents === null ? null : l.unit_price_ht_cents / 100;
     return { categorie: l.designation, description: l.description, quantite: l.unit === 'forfait' ? 1 : (l.quantity === null ? null : Number(l.quantity)), unite: l.unit || 'forfait', prix_unitaire: pu,
-      montant: l.line_ht_cents === null ? null : l.line_ht_cents / 100, price_source: l.price_source, evidence: l.evidence, library_ref: l.library_ref, needs_review: l.needs_review, origin: l.origin };
+      montant: l.line_ht_cents === null ? null : l.line_ht_cents / 100, price_source: l.price_source, evidence: l.evidence, library_ref: l.library_ref, needs_review: l.needs_review, origin: l.origin, history: l.history,
+      options: (l.options || []).map((o) => ({ ...o, prix: o.cents / 100 })) };
   });
 }
 
