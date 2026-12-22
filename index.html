@@ -159,6 +159,46 @@ textarea.inp{resize:vertical;min-height:64px}
 .ligne .del:hover{border-color:var(--bad);color:var(--bad)}
 .ligne-meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:-2px}
 .ligne-meta:empty{display:none}
+/* ---- Mon entreprise ---- */
+.ent{max-width:1040px;margin:0 auto}
+.ent-hero{display:grid;grid-template-columns:auto 1fr minmax(220px,300px);gap:22px;align-items:center;padding:24px;border-radius:22px;border:1px solid var(--line);background:radial-gradient(120% 140% at 0% 0%,rgba(255,106,43,.16),transparent 55%),linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015));margin-bottom:18px}
+.ent-logo{width:84px;height:84px;border-radius:20px;display:grid;place-items:center;background:#fff;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.ent-logo img{width:100%;height:100%;object-fit:contain;padding:8px}
+.ent-logo span{font:700 30px/1 'Space Grotesk',sans-serif;color:#ff6a2b}
+.ent-id h2{margin:0;font:700 24px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.01em}
+.ent-sub{color:var(--muted);font-size:13px;margin-top:5px}
+.ent-badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ent-badge{font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.04)}
+.ent-badge.ok{color:#5fe0a8;border-color:rgba(95,224,168,.35);background:rgba(95,224,168,.08)}
+.ent-badge.warn{color:#ffb44d;border-color:rgba(255,180,77,.35);background:rgba(255,180,77,.08)}
+.ent-prog-top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.ent-prog-top b{color:var(--ink);font-family:'Space Grotesk',sans-serif}
+.ent-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:8px 0 6px}
+.ent-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff6a2b,#ffb44d)}
+.ent-prog small{color:var(--faint);font-size:11.5px;line-height:1.35;display:block}
+.ent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ent-card{border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--surface)}
+.ent-h{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.ent-ic{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:19px;background:rgba(255,106,43,.12);border:1px solid rgba(255,106,43,.25)}
+.ent-h h3{margin:0;font:600 16px/1.2 'Space Grotesk',sans-serif}
+.ent-h p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.ent-card .fld:last-child{margin-bottom:0}
+.ent-up{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;cursor:pointer}
+.ent-up-btn{padding:9px 14px;border-radius:11px;border:1px dashed rgba(255,106,43,.5);color:var(--accent-soft,#ff8a5c);font-weight:600;font-size:13.5px;background:rgba(255,106,43,.06)}
+.ent-up-name{font-size:12px;color:var(--faint)}
+.ent-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ent-price{font:700 22px/1 'Space Grotesk',sans-serif}.ent-price small{font-size:13px;color:var(--muted);font-weight:500}
+.ent-save{position:sticky;bottom:14px;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;padding:12px 14px 12px 18px;border-radius:16px;border:1px solid var(--line);background:rgba(10,14,28,.92);backdrop-filter:blur(10px);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.ent-save .muted{font-size:13px}
+@media(max-width:820px){
+  .ent-hero{grid-template-columns:auto 1fr;padding:18px;gap:14px}
+  .ent-prog{grid-column:1/-1}
+  .ent-logo{width:64px;height:64px;border-radius:16px}.ent-logo span{font-size:23px}
+  .ent-id h2{font-size:20px}
+  .ent-grid{grid-template-columns:1fr}
+  .ent-save{bottom:calc(88px + env(safe-area-inset-bottom))}.ent-save .muted{display:none}.ent-save .btn{flex:1}
+  body.kb .ent-save{position:static}
+}
 .tag-src{font-size:12px;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .tag-ia{font-size:12px;color:#ffb44d;background:rgba(255,180,77,.1);border:1px solid rgba(255,180,77,.35);border-radius:999px;padding:3px 10px}
 .tag-ok{font-size:12px;color:var(--ok)}
@@ -2639,50 +2679,74 @@ function viewTresorerie(){
 /* ---- SETTINGS ---- */
 function viewSettings(){
   const c=S.company;
+  const done=[c.nom,c.siret,c.adresse,c.telephone,c.email,c.logo_url,c.iban,c.assurance,c.rcs].filter(x=>x&&String(x).trim()).length;
+  const pct=Math.round(done/9*100);
+  const ini=(c.nom||'B').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  const st=c.subscription_status||'none';
+  const stLbl=({active:'Abonnement actif',trialing:'Essai en cours',past_due:'Paiement en retard',canceled:'Abonnement annulé',none:'Abonnement non activé'})[st]||st;
+  const sec=(ic,t,sub,body)=>`<section class="ent-card"><header class="ent-h"><span class="ent-ic">${ic}</span><div><h3>${t}</h3>${sub?`<p>${sub}</p>`:''}</div></header>${body}</section>`;
   $('#view').innerHTML = `
-    <div class="sec-head"><h2>Mon entreprise</h2></div>
-    <div id="s-msg"></div>
-    <div class="panel">
-      <p style="color:var(--muted);font-size:13px;margin:0 0 18px">Ces informations apparaissent en haut de vos devis et factures.</p>
-      <label class="fld"><span>Logo (apparaît sur les devis/factures)</span>
-        ${c.logo_url?`<img src="${esc(c.logo_url)}" style="max-height:54px;margin-bottom:8px;display:block;background:#fff;padding:5px;border-radius:8px">`:''}
-        <input class="inp" id="s-logo" type="file" accept="image/*"></label>
-      <div class="grid2">
-        <label class="fld"><span>Nom de l'entreprise</span><input class="inp" id="s-nom" value="${esc(c.nom||'')}"></label>
-        <label class="fld"><span>SIRET</span><input class="inp" id="s-siret" value="${esc(c.siret||'')}"></label>
+    <div class="ent">
+    <div class="ent-hero">
+      <div class="ent-logo" id="s-logo-prev">${c.logo_url?`<img src="${esc(c.logo_url)}" alt="">`:`<span>${esc(ini)}</span>`}</div>
+      <div class="ent-id">
+        <h2>${esc(c.nom||'Mon entreprise')}</h2>
+        <div class="ent-sub">${c.siret?'SIRET '+esc(c.siret):'SIRET à renseigner'}${c.adresse?' · '+esc(c.adresse):''}</div>
+        <div class="ent-badges"><span class="ent-badge ${SUB_OK.includes(st)?'ok':'warn'}">${SUB_OK.includes(st)?'✓ ':''}${esc(stLbl)}</span><span class="ent-badge">${c.tva_applicable?'TVA applicable':'TVA non applicable'}</span></div>
       </div>
+      <div class="ent-prog"><div class="ent-prog-top"><span>Profil complété</span><b>${pct} %</b></div><div class="ent-bar"><i style="width:${pct}%"></i></div><small>${pct<100?'Complétez votre fiche : ces informations figurent sur vos devis et factures.':'Votre fiche est complète.'}</small></div>
+    </div>
+    <div id="s-msg"></div>
+    <div class="ent-grid">
+    ${sec('🏢','Identité',"Affichée en haut de vos devis et factures.",`
+      <label class="ent-up"><input id="s-logo" type="file" accept="image/*" hidden><span class="ent-up-btn">📷 ${c.logo_url?'Changer le logo':'Ajouter un logo'}</span><span class="ent-up-name" id="s-logo-name">PNG ou JPG, fond clair conseillé</span></label>
+      <label class="fld"><span>Nom de l'entreprise</span><input class="inp" id="s-nom" value="${esc(c.nom||'')}"></label>
+      <div class="grid2">
+        <label class="fld"><span>SIRET</span><input class="inp" id="s-siret" inputmode="numeric" value="${esc(c.siret||'')}"></label>
+        <label class="fld"><span>RCS / mentions</span><input class="inp" id="s-rcs" placeholder="Ex : RCS Marseille 850 263 989" value="${esc(c.rcs||'')}"></label>
+      </div>`)}
+    ${sec('📍','Coordonnées',"Pour que vos clients vous joignent.",`
       <label class="fld"><span>Adresse</span><input class="inp" id="s-adr" value="${esc(c.adresse||'')}"></label>
       <div class="grid2">
-        <label class="fld"><span>Téléphone</span><input class="inp" id="s-tel" value="${esc(c.telephone||'')}"></label>
-        <label class="fld"><span>Email</span><input class="inp" id="s-mail" value="${esc(c.email||'')}"></label>
-      </div>
+        <label class="fld"><span>Téléphone</span><input class="inp" id="s-tel" type="tel" value="${esc(c.telephone||'')}"></label>
+        <label class="fld"><span>Email</span><input class="inp" id="s-mail" type="email" value="${esc(c.email||'')}"></label>
+      </div>`)}
+    ${sec('🧾','TVA & cotisations',"Utilisé pour vos documents et la Comptabilité.",`
       <label class="fld"><span>Régime TVA</span>
         <select class="inp" id="s-tva">
           <option value="false" ${!c.tva_applicable?'selected':''}>TVA non applicable (auto-entrepreneur, art. 293 B)</option>
           <option value="true" ${c.tva_applicable?'selected':''}>TVA applicable</option>
         </select></label>
-      <label class="fld"><span>Taux de cotisations (%) — pour la Comptabilité</span><input class="inp" id="s-taux" type="number" step="0.1" value="${c.taux_cotisation!=null?c.taux_cotisation:21.2}"></label>
-      <label class="fld"><span>Matériel fourni par (par défaut sur les nouveaux devis)</span>
+      <label class="fld"><span>Taux de cotisations (%)</span><input class="inp" id="s-taux" type="number" step="0.1" value="${c.taux_cotisation!=null?c.taux_cotisation:21.2}"></label>`)}
+    ${sec('🛠️','Devis & chantiers',"Valeurs proposées par défaut, modifiables à chaque devis.",`
+      <label class="fld"><span>Matériel fourni par</span>
         <select class="inp" id="s-mat">
           <option value="entreprise" ${c.materiel_defaut!=='client'?'selected':''}>L'entreprise (fourniture et pose)</option>
           <option value="client" ${c.materiel_defaut==='client'?'selected':''}>Le client (main d'œuvre / pose seule)</option>
         </select></label>
-      <label class="fld"><span>Paie des ouvriers par défaut</span>
-        <select class="inp" id="s-upaie">${Object.entries(UNITS).map(([k,v])=>`<option value="${k}" ${uDef()===k?'selected':''}>${v.p}</option>`).join('')}</select></label>
-      <label class="fld"><span>Taux horaire main d'œuvre (€/h) — pour les coûts & marges</span><input class="inp" id="s-th" type="number" step="0.5" value="${c.taux_horaire!=null?c.taux_horaire:''}" placeholder="Ex : 35"></label>
       <div class="grid2">
-        <label class="fld"><span>RCS / mentions</span><input class="inp" id="s-rcs" placeholder="Ex : RCS Marseille 850 263 989" value="${esc(c.rcs||'')}"></label>
-        <label class="fld"><span>Titulaire du compte</span><input class="inp" id="s-titul" placeholder="Ex : NOVIKOV ARSEN (EI)" value="${esc(c.titulaire_compte||'')}"></label>
-      </div>
+        <label class="fld"><span>Paie des ouvriers</span>
+          <select class="inp" id="s-upaie">${Object.entries(UNITS).map(([k,v])=>`<option value="${k}" ${uDef()===k?'selected':''}>${v.p}</option>`).join('')}</select></label>
+        <label class="fld"><span>Taux horaire main d'œuvre (€/h)</span><input class="inp" id="s-th" type="number" step="0.5" value="${c.taux_horaire!=null?c.taux_horaire:''}" placeholder="Ex : 35"></label>
+      </div>`)}
+    ${sec('🏦','Banque & paiement',"Imprimé en bas de vos factures.",`
+      <label class="fld"><span>Titulaire du compte</span><input class="inp" id="s-titul" placeholder="Ex : NOVIKOV ARSEN (EI)" value="${esc(c.titulaire_compte||'')}"></label>
       <div class="grid2">
-        <label class="fld"><span>IBAN</span><input class="inp" id="s-iban" placeholder="FR76…" value="${esc(c.iban||'')}"></label>
-        <label class="fld"><span>BIC</span><input class="inp" id="s-bic" placeholder="CMCIFRPP" value="${esc(c.bic||'')}"></label>
+        <label class="fld"><span>IBAN</span><input class="inp" id="s-iban" placeholder="FR76…" autocomplete="off" value="${esc(c.iban||'')}"></label>
+        <label class="fld"><span>BIC</span><input class="inp" id="s-bic" placeholder="CMCIFRPP" autocomplete="off" value="${esc(c.bic||'')}"></label>
       </div>
-      <label class="fld"><span>Modes de paiement</span><input class="inp" id="s-modes" placeholder="Virement bancaire   ·   Chèque" value="${esc(c.modes_paiement||'')}"></label>
-      <label class="fld"><span>Assurance décennale (compagnie + n° contrat)</span><input class="inp" id="s-assur" placeholder="Ex : AXA — n° 12345678" value="${esc(c.assurance||'')}"></label>
-      <div class="panel" style="margin-top:14px;border-color:rgba(255,106,43,.35)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>Abonnement Batix</b><div class="muted" style="font-size:12.5px">Statut : ${({active:'Actif ✓',trialing:"Essai en cours ✓",past_due:'Paiement en retard',canceled:'Annulé',none:'Non activé'})[(c.subscription_status||'none')]||esc(c.subscription_status)}</div></div><button class="btn ghost sm" id="sub-btn" onclick="startCheckout('sub-btn')">${SUB_OK.includes(c.subscription_status)?'Gérer / renouveler':"S'abonner (29,90 €/mois)"}</button></div></div>
-      <div class="editor-actions" style="justify-content:space-between"><button class="btn ghost" onclick="exportBackup()">💾 Sauvegarde (JSON)</button><button class="btn" id="s-save">Enregistrer</button></div>
+      <label class="fld"><span>Modes de paiement</span><input class="inp" id="s-modes" placeholder="Virement bancaire   ·   Chèque" value="${esc(c.modes_paiement||'')}"></label>`)}
+    ${sec('🛡️','Assurance décennale',"Mention obligatoire sur les devis du bâtiment.",`
+      <label class="fld"><span>Compagnie + n° de contrat</span><input class="inp" id="s-assur" placeholder="Ex : AXA — n° 12345678" value="${esc(c.assurance||'')}"></label>`)}
+    ${sec('💳','Abonnement Batix',esc(stLbl)+(SUB_OK.includes(st)?' — merci de votre confiance.':''),`
+      <div class="ent-row"><div><div class="ent-price">29,90 € <small>/ mois</small></div><div class="muted" style="font-size:12.5px">Devis, factures, chantiers et assistant IA.</div></div>
+      <button class="btn ghost sm" id="sub-btn" onclick="startCheckout('sub-btn')">${SUB_OK.includes(st)?'Gérer / renouveler':"S'abonner"}</button></div>`)}
+    ${sec('💾','Vos données',"Une copie complète de votre entreprise, à garder chez vous.",`
+      <div class="ent-row"><div class="muted" style="font-size:13px">Devis, factures, clients, bibliothèque…</div><button class="btn ghost sm" onclick="exportBackup()">Télécharger la sauvegarde</button></div>`)}
+    </div>
+    <div class="ent-save"><span class="muted">Pensez à enregistrer vos modifications.</span><button class="btn" id="s-save">Enregistrer</button></div>
     </div>`;
+  $('#s-logo').onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; $('#s-logo-name').textContent=f.name+' — sera envoyé à l\'enregistrement'; const u=URL.createObjectURL(f); $('#s-logo-prev').innerHTML=`<img src="${u}" alt="">`; };
   $('#s-save').onclick=async()=>{
     const btn=$('#s-save');btn.disabled=true;btn.textContent='…';
     const body={nom:$('#s-nom').value.trim(),siret:$('#s-siret').value.trim(),adresse:$('#s-adr').value.trim(),
@@ -2967,7 +3031,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-22-2312';
+const BATIX_VERSION='2026-12-22-2325';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
