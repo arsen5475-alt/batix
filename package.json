@@ -1,1 +1,1 @@
-{"type":"module","private":true,"scripts":{"test":"node --test tests/rules.test.mjs"}}
+{"type":"module","private":true,"scripts":{"test":"node --test tests/rules.test.mjs && node tests/ui-test1.cjs && node tests/ui-test2.cjs"}}
