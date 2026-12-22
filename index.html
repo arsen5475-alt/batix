@@ -159,6 +159,7 @@ textarea.inp{resize:vertical;min-height:64px}
 .ligne .del:hover{border-color:var(--bad);color:var(--bad)}
 .ligne-meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:-2px}
 .ligne-meta:empty{display:none}
+.tag-src{font-size:12px;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .tag-ia{font-size:12px;color:#ffb44d;background:rgba(255,180,77,.1);border:1px solid rgba(255,180,77,.35);border-radius:999px;padding:3px 10px}
 .tag-ok{font-size:12px;color:var(--ok)}
 .btn-mini{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--accent-soft);cursor:pointer}
@@ -698,7 +699,10 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
 
 <script>
 const SUPABASE_URL = 'https://llakesuqcugmdniaqdjr.supabase.co';
-const AI_FN = 'https://llakesuqcugmdniaqdjr.supabase.co/functions/v1/ai-devis';
+const IA_V2 = true; // false = retour à l'ancien assistant (ai-devis), sans perte de documents
+const AI_FN = 'https://llakesuqcugmdniaqdjr.supabase.co/functions/v1/' + (IA_V2 ? 'ai-devis-v2' : 'ai-devis');
+const SRC_DB = {user:'user', biblio:'library', hist:'history', ia:'ai'};      // éditeur -> base
+const SRC_ED = {user:'user', library:'biblio', history:'hist', ai:'ia'};      // base -> éditeur
 const SIMONA_FN = 'https://llakesuqcugmdniaqdjr.supabase.co/functions/v1/simona';
 let _simonaHist = [];
 const SUPABASE_KEY = 'sb_publishable_SCBPyFQ7ktB9Znho8MM6kg_w-cphtSI';
@@ -1145,7 +1149,7 @@ window.editDevis=(id)=>{
   ED={ id:d.id, numero:d.numero, date:d.date_devis, client_id:d.client_id||'', newClient:'', newAddr:'',
     mat:d.materiel_fourni_par||'entreprise', notes:d.notes||'', descChantier:d.description_chantier||'',
     acompte:d.acompte_pct||'', duree:d.duree_estimee||'', tva:d.tva_rate||0,
-    lignes:(d.devis_lignes||[]).slice().sort((a,b)=>a.ordre-b.ordre).map(l=>({categorie:l.categorie||'',description:l.description||'',quantite:l.quantite??'',unite:l.unite||'forfait',prix_unitaire:l.prix_unitaire??'',montant:l.montant??''})) };
+    lignes:(d.devis_lignes||[]).slice().sort((a,b)=>a.ordre-b.ordre).map(l=>({categorie:l.categorie||'',description:l.description||'',quantite:l.quantite??'',unite:l.unite||'forfait',prix_unitaire:l.prix_unitaire??'',montant:l.montant??'',src:SRC_ED[l.price_source]||'unk'})) };
   if(!ED.lignes.length) ED.lignes=[{categorie:'',description:'',quantite:'',unite:'m²',prix_unitaire:'',montant:''}];
   go('editor');
 };
@@ -1188,7 +1192,7 @@ function viewEditor(){
   const opts = S.clients.map(c=>`<option value="${c.id}" ${ED.client_id===c.id?'selected':''}>${esc(c.nom)}</option>`).join('');
   $('#view').innerHTML = `
     <div class="sec-head"><h2>${ED.id?'Modifier le devis':'Nouveau devis'}</h2><button class="btn ghost" onclick="go('dash')">← Retour</button></div>
-    <div id="ed-msg"></div>
+    <div id="ed-msg"></div>${ED.aiNotes?`<div class="panel" style="border-color:rgba(255,180,77,.35)">${ED.aiNotes}</div>`:''}
     <div class="panel">
       <div class="grid2">
         <label class="fld"><span>Numéro</span><input class="inp" id="e-num" value="${esc(ED.numero)}"></label>
@@ -1254,8 +1258,8 @@ function renderLignes(){
       <select class="inp" onchange="ED.lignes[${i}].unite=this.value;renderLignes()">
         ${['m²','ml','u','h','forfait'].map(u=>`<option ${l.unite===u?'selected':''}>${u}</option>`).join('')}
       </select>
-      <input class="inp" type="number" step="0.01" placeholder="P.U." value="${l.prix_unitaire??''}" ${forfait?'disabled':''} oninput="ED.lignes[${i}].prix_unitaire=this.value;ED.lignes[${i}].src='';updateAmt(${i});refreshMeta(${i})">
-      <input class="inp" id="m-${i}" type="number" step="0.01" placeholder="Montant" value="${l.montant??''}" ${forfait?'':'readonly'} oninput="ED.lignes[${i}].montant=this.value;ED.lignes[${i}].src='';calcTotal();refreshMeta(${i})">
+      <input class="inp" type="number" step="0.01" placeholder="P.U." value="${l.prix_unitaire??''}" ${forfait?'disabled':''} oninput="ED.lignes[${i}].prix_unitaire=this.value;ED.lignes[${i}].src=this.value===''?'':'user';updateAmt(${i});refreshMeta(${i})">
+      <input class="inp" id="m-${i}" type="number" step="0.01" placeholder="Montant" value="${l.montant??''}" ${forfait?'':'readonly'} oninput="ED.lignes[${i}].montant=this.value;ED.lignes[${i}].src=this.value===''?'':'user';calcTotal();refreshMeta(${i})">
       <button class="del" onclick="delLigne(${i})">×</button>
       <div class="ligne-meta" id="meta-${i}">${lineMeta(l,i)}</div>
     </div>`;}).join('');
@@ -1274,11 +1278,17 @@ function _inBiblio(l){ const k=(l.categorie||'').trim().toLowerCase(); return !!
 function lineMeta(l,i){
   const price = l.unite==='forfait' ? +l.montant : +l.prix_unitaire;
   let h='';
-  if(l.src==='ia') h+=`<span class="tag-ia" title="Ce prix n'est pas dans votre bibliothèque : estimation de l'IA">⚠️ Prix estimé par l'IA — à vérifier</span>`;
+  if(l.src==='ia') h+=`<span class="tag-ia" title="Prix proposé par l'IA : il n'a été ni saisi ni trouvé dans votre bibliothèque">⚠️ Estimation IA à confirmer</span><button class="btn-mini" onclick="confirmPrice(${i})">✓ Confirmer ce prix</button>`;
+  else if(l.src==='user') h+=`<span class="tag-ok" title="${esc(l.evidence?'Dans la demande : « '+l.evidence+' »':'Prix saisi par vous')}">✓ Prix saisi</span>`;
+  else if(l.src==='biblio') h+=`<span class="tag-src" title="${esc(l.library_ref?'Bibliothèque : '+l.library_ref:'Prix de votre bibliothèque')}">📚 Bibliothèque</span>`;
+  else if(l.src==='hist') h+=`<span class="tag-src">🕘 Historique</span>`;
+  else if(l.src==='todo') h+=`<span class="tag-ia">Prix à saisir</span>`;
+  else if(l.src==='unk' && price>0) h+=`<span class="tag-src" style="opacity:.7">Source inconnue</span>`;
   if(l._saved) h+=`<span class="tag-ok">✓ Ajouté à la bibliothèque</span>`;
   else if((l.categorie||'').trim() && price>0 && !_inBiblio(l)) h+=`<button class="btn-mini" onclick="saveToBiblio(${i})">＋ Enregistrer ce prix dans la bibliothèque</button>`;
   return h;
 }
+window.confirmPrice=i=>{ const l=ED.lignes[i]; if(!l) return; l.src='user'; refreshMeta(i); };
 window.refreshMeta=i=>{ const el=$('#meta-'+i); if(el&&ED.lignes[i]) el.innerHTML=lineMeta(ED.lignes[i],i); };
 window.saveToBiblio=async i=>{
   const l=ED.lignes[i]; if(!l) return;
@@ -1308,6 +1318,8 @@ async function saveDevis(){
   ED.descChantier=$('#e-desc')?.value.trim()||''; ED.acompte=$('#e-acompte')?.value||''; ED.duree=$('#e-duree')?.value.trim()||''; ED.tva=$('#e-tva')?.value??ED.tva;
   const lignes=ED.lignes.filter(l=>l.categorie.trim()||(+l.montant));
   if(!lignes.length){em.innerHTML='<div class="msg err">Ajoutez au moins un poste avec un prix.</div>';return;}
+  if(lignes.some(l=>l.src==='todo'&&!(+l.montant))){em.innerHTML='<div class="msg err">Un poste n\'a pas encore de prix (« Prix à saisir »). Complétez-le ou supprimez la ligne.</div>';return;}
+  if(lignes.some(l=>l.src==='ia')&&!confirm('Certains prix sont des estimations de l\'IA non confirmées. Enregistrer quand même ?')) return;
   if(!ED.client_id&&!ED.newClient){em.innerHTML='<div class="msg err">Choisissez un client ou saisissez-en un nouveau.</div>';return;}
   btn.disabled=true;btn.textContent='Enregistrement…';
   try{
@@ -1331,11 +1343,14 @@ async function saveDevis(){
       catch(err){ if(String(err.message||'').includes('duplicate')){ await loadData(); body.numero=nextNum('DEV',S.devis); dv=await db('devis',{method:'POST',prefer:'return=representation',body}); } else throw err; }
       did=dv[0].id;
     }
-    await db('devis_lignes',{method:'POST',prefer:'return=representation',body:
-      lignes.map((l,i)=>({devis_id:did,categorie:l.categorie,description:l.description,
+    const rows=lignes.map((l,i)=>({devis_id:did,categorie:l.categorie,description:l.description,
         quantite:(l.unite!=='forfait'&&+l.quantite)?+l.quantite:null,
         prix_unitaire:(l.unite!=='forfait'&&+l.prix_unitaire)?+l.prix_unitaire:null,
-        unite:l.unite||null,montant:+l.montant||0,ordre:i}))});
+        unite:l.unite||null,montant:+l.montant||0,ordre:i,price_source:SRC_DB[l.src]||null}));
+    try{ if(!IA_V2) throw {message:'price_source'}; await db('devis_lignes',{method:'POST',prefer:'return=representation',body:rows}); }
+    catch(err){ // colonne absente (migration non appliquée ou retour arrière) : on enregistre sans la source
+      if(!/price_source/.test(String(err.message||''))) throw err;
+      await db('devis_lignes',{method:'POST',prefer:'return=representation',body:rows.map(({price_source,...r})=>r)}); }
     await loadData();
     go('dash');
   }catch(e){em.innerHTML=`<div class="msg err">${esc(e.message)}</div>`;btn.disabled=false;btn.textContent='Enregistrer le devis';}
@@ -2740,7 +2755,8 @@ window.assistAI=async()=>{
   if(msg) msg.innerHTML=''; if(btn){ btn.disabled=true; btn.textContent='✨ Création du devis…'; }
   try{
     const lines=await fetchAILines(t,_assistImgs);
-    if(!lines.length) throw new Error('Aucune ligne générée — reformule la description.');
+    if(!lines.length){ const q=_aiDraft&&_aiDraft.questions||[]; if(q.length){ if(msg) msg.innerHTML=`<div class="msg" style="text-align:left"><b>Précise d'abord :</b><ul style="margin:6px 0 0 18px">${q.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`; if(btn){ btn.disabled=false; btn.textContent="✨ Créer le devis avec l'IA"; } return; }
+      throw new Error('Aucune ligne générée — reformule la description.'); }
     _assistImgs=[];
     applyAILines(lines,t);
   }catch(e){
@@ -2769,6 +2785,7 @@ function renderProTab(tab){
 }
 function useTemplate(key){const rows=PRO_TEMPLATES[key]||[];const lines=rows.map((r,i)=>({categorie:r[0],description:'',quantite:r[1],unite:r[2],prix_unitaire:r[3],montant:r[1]*r[3],ordre:i}));const prev=lines.map(x=>`<div class="pro-item"><span>${esc(x.categorie)}<br><small class="muted">${x.quantite} ${esc(x.unite)} × ${eur(x.prix_unitaire)}</small></span><b>${eur(x.montant)}</b></div>`).join('');$('#ai-preview').innerHTML=prev+`<div class="pro-actions"><button class="btn" onclick='applyAILines(${JSON.stringify(lines)})'>Utiliser dans un devis</button></div>`}
 function generateAIQuote(){const t=($('#ai-desc')?.value||'').toLowerCase();let key=t.includes('salle de bain')||t.includes('douche')||t.includes('baignoire')?'salle_de_bain':t.includes('placo')||t.includes('isolation')?'placo':'peinture';useTemplate(key)}
+let _aiDraft=null;
 async function fetchAILines(t,images=[]){
   const r=await fetch(AI_FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.token||SUPABASE_KEY}`,'apikey':SUPABASE_KEY},body:JSON.stringify({
     description:t, images:(images||[]).slice(0,3), tva:(S.company&&S.company.tva_applicable?20:0),
@@ -2777,6 +2794,10 @@ async function fetchAILines(t,images=[]){
   let d; try{ d=await r.json(); }catch(e){ throw new Error('Réponse illisible du serveur ('+r.status+').'); }
   if(d.quota){ _aiQuota=d.quota; renderAIQuota(); }
   if(d.error) throw new Error(d.error);
+  _aiDraft = d.draft||null;
+  if(d.draft) return (d.lignes||[]).map((x,i)=>{ const forfait=x.unite==='forfait'; const pu=x.prix_unitaire;
+    return {categorie:x.categorie||'',description:x.description||'',quantite:forfait?'':(x.quantite??''),unite:x.unite||'forfait',prix_unitaire:forfait?'':(pu??''),
+      montant:x.montant??'',ordre:i,src:pu==null?'todo':(SRC_ED[x.price_source]||'ia'),evidence:x.evidence||'',library_ref:x.library_ref||''}; });
   return (d.lignes||[]).map((x,i)=>{ const forfait=(x.unite==='forfait'||!x.quantite); const q=forfait?1:(+x.quantite||1); const pu=+x.prix_unitaire||0; const inB=(S.biblio||[]).some(b=>Math.abs((+b.prix_unitaire||0)-pu)<0.005 && pu>0);
     const src = x.source==='bibliotheque' ? 'biblio' : (x.source==='estimation' ? 'ia' : (inB?'biblio':'ia'));
     return {categorie:x.categorie||'',description:x.description||'',quantite:forfait?'':q,unite:forfait?'forfait':(x.unite||'forfait'),prix_unitaire:forfait?'':pu,montant:forfait?pu:Math.round(q*pu*100)/100,ordre:i,src}; });
@@ -2790,13 +2811,24 @@ async function generateAIDevis(){
     try{ lines=await fetchAILines(t); }catch(err){ prev.innerHTML=`<div class="msg err">${esc(err.message||String(err))}</div>`; return; }
     if(!lines.length){ prev.innerHTML='<p style="color:var(--muted)">Aucune ligne générée — reformule la description.</p>'; return; }
     const total=lines.reduce((s,x)=>s+(+x.montant||0),0);
-    prev.innerHTML=lines.map(x=>`<div class="pro-item"><span><b>${esc(x.categorie)}</b>${x.src==='ia'?' <span class="tag-ia">⚠️ estimé IA</span>':''}${x.description?'<br><small class="muted">'+esc(x.description)+'</small>':''}</span><b>${eur(x.montant)}</b></div>`).join('')+`<div style="text-align:right;margin-top:10px;font-family:'Space Grotesk';font-weight:700;font-size:17px">Total : ${eur(total)}</div><div class="pro-actions"><button class="btn" onclick='applyAILines(${JSON.stringify(lines)},${JSON.stringify(t).replace(/'/g,"\\u0027")})'>Utiliser dans un devis</button></div>`;
+    prev.innerHTML=lines.map(x=>`<div class="pro-item"><span><b>${esc(x.categorie)}</b>${aiSrcTag(x)}${x.description?'<br><small class="muted">'+esc(x.description)+'</small>':''}</span><b>${x.montant===''||x.montant==null?'—':eur(x.montant)}</b></div>`).join('')+aiDraftNotes()+`<div style="text-align:right;margin-top:10px;font-family:'Space Grotesk';font-weight:700;font-size:17px">${lines.some(x=>x.src==='todo')?'Total incomplet : ':'Total HT : '}${eur(total)}</div><div class="pro-actions"><button class="btn" onclick='applyAILines(${JSON.stringify(lines)},${JSON.stringify(t).replace(/'/g,"\\u0027")})'>Utiliser dans un devis</button></div>`;
   }catch(e){ prev.innerHTML=`<div class="msg err">Erreur : ${esc(String(e))}. Vérifie la fonction ai-devis et le secret ANTHROPIC_API_KEY.</div>`; }
 }
+function aiSrcTag(x){ return x.src==='ia'?' <span class="tag-ia">⚠️ Estimation IA à confirmer</span>':x.src==='user'?' <span class="tag-ok">✓ Prix saisi</span>':x.src==='biblio'?' <span class="tag-src">📚 Bibliothèque</span>':x.src==='todo'?' <span class="tag-ia">Prix à saisir</span>':''; }
+function aiDraftNotes(){ const d=_aiDraft; if(!d) return ''; let h='';
+  if(d.questions&&d.questions.length) h+=`<div class="msg" style="margin-top:10px;text-align:left"><b>Questions à préciser</b><ul style="margin:6px 0 0 18px">${d.questions.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div>`;
+  if(d.suggestions&&d.suggestions.length) h+=`<div class="msg" style="margin-top:10px;text-align:left"><b>Travaux possibles — hors total</b>${d.suggestions.map((q,k)=>`<div id="ai-sg-${k}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><span style="flex:1;min-width:140px">${esc(q)}</span><button class="btn-mini" onclick="aiSuggest(${k},1)">Ajouter</button><button class="btn-mini" onclick="aiSuggest(${k},0)">Déjà inclus</button><button class="btn-mini" onclick="aiSuggest(${k},0)">Exclure</button></div>`).join('')}</div>`;
+  const w=(d.warnings||[]).filter(x=>x.code!=='champ_inconnu'); if(w.length) h+=`<div class="msg" style="margin-top:10px;text-align:left;font-size:12.5px">${w.map(x=>'• '+esc(x.message)).join('<br>')}</div>`;
+  return h; }
+let _aiExtra=[];
+window.aiSuggest=(k,add)=>{ const el=$('#ai-sg-'+k); if(add&&_aiDraft) _aiExtra.push(_aiDraft.suggestions[k]); if(el) el.innerHTML=`<span class="muted" style="font-size:12.5px">${add?'✓ Ajouté au devis (prix à saisir)':'Ignoré'} — ${esc(_aiDraft.suggestions[k])}</span>`; };
 function applyAILines(lines,desc){
+  lines=(lines||[]).concat(_aiExtra.map(s=>({categorie:s,description:'',quantite:'',unite:'forfait',prix_unitaire:'',montant:'',src:'todo'}))); _aiExtra=[];
   ED={ numero:nextNum('DEV',S.devis), date:today(), client_id:'', newClient:'', newAddr:'', mat:detectMat(desc), notes:'',
        descChantier:desc||'', acompte:'', duree:'', tva:(S.company&&S.company.tva_applicable?20:0),
-       lignes:(lines||[]).map(x=>({categorie:x.categorie||'',description:x.description||'',quantite:x.quantite??'',unite:x.unite||'forfait',prix_unitaire:x.prix_unitaire??'',montant:x.montant??'',src:x.src||''})) };
+       lignes:(lines||[]).map(x=>({categorie:x.categorie||'',description:x.description||'',quantite:x.quantite??'',unite:x.unite||'forfait',prix_unitaire:x.prix_unitaire??'',montant:x.montant??'',src:x.src||'',evidence:x.evidence||'',library_ref:x.library_ref||''})) };
+  const d=_aiDraft; if(d){ const q=(d.questions||[]), w=(d.warnings||[]).filter(x=>x.code!=='champ_inconnu');
+    if(q.length||w.length) ED.aiNotes=(q.length?`<b>Questions à préciser avant d'envoyer</b><ul style="margin:6px 0 8px 18px">${q.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+(w.length?`<div style="font-size:12.5px;color:var(--muted)">${w.map(x=>'• '+esc(x.message)).join('<br>')}</div>`:''); }
   closeProStudio(); go('editor');
 }
 async function copyProIdx(i){ const t=(window._relances||[])[i]||''; try{await navigator.clipboard.writeText(t);alert('Message copié.')}catch(e){prompt('Copie le message :',t)} }
