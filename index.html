@@ -1182,6 +1182,7 @@ function detectMat(txt){
   if(/(fourniture\s+et\s+pose|materiel\s+(compris|inclus)|avec\s+(le\s+)?materiel|fourni\s+par\s+(l.?)?entreprise|с\s+материалом|наш\s+материал)/.test(t)) return 'entreprise';
   return matDefaut();
 }
+window.manualFromAssist=()=>{ const t=($('#assist-txt')?.value||'').trim(); newDevis(); ED.descChantier=t; ED.mat=detectMat(t); go('editor'); };
 window.newDevis = ()=>{
   ED={ numero:nextNum('DEV',S.devis), date:today(), client_id:'', newClient:'', newAddr:'', mat:matDefaut(), notes:'',
        descChantier:'', acompte:'', duree:'', tva:(S.company&&S.company.tva_applicable?20:0),
@@ -1284,6 +1285,7 @@ function lineMeta(l,i){
   else if(l.src==='hist') h+=`<span class="tag-src">🕘 Historique</span>`;
   else if(l.src==='todo') h+=`<span class="tag-ia">Prix à saisir</span>`;
   else if(l.src==='unk' && price>0) h+=`<span class="tag-src" style="opacity:.7">Source inconnue</span>`;
+  if(l.origin==='photo') h+=`<span class="tag-src" title="Poste repéré sur la photo : quantité et prix à saisir par vous">📷 Vu sur photo</span>`;
   if(l._saved) h+=`<span class="tag-ok">✓ Ajouté à la bibliothèque</span>`;
   else if((l.categorie||'').trim() && price>0 && !_inBiblio(l)) h+=`<button class="btn-mini" onclick="saveToBiblio(${i})">＋ Enregistrer ce prix dans la bibliothèque</button>`;
   return h;
@@ -1302,6 +1304,7 @@ window.saveToBiblio=async i=>{
 };
 window.addLigne=()=>{ED.lignes.push({categorie:'',description:'',quantite:'',unite:'m²',prix_unitaire:'',montant:''});renderLignes();};
 window.delLigne=i=>{ED.lignes.splice(i,1);if(!ED.lignes.length)ED.lignes.push({categorie:'',description:'',quantite:'',unite:'m²',prix_unitaire:'',montant:''});renderLignes();};
+const _incomplete=l=>(l.src==='todo'||l.src==='ia'||l.origin==='photo')&&!(+l.montant);
 window.calcTotal=()=>{
   const ht=ED.lignes.reduce((s,l)=>s+(+l.montant||0),0); ED._total=ht;
   const rate=+ED.tva||0, tva=ht*rate/100, ttc=ht+tva;
@@ -1309,7 +1312,7 @@ window.calcTotal=()=>{
   if(box){ box.innerHTML = rate>0
     ? `<div style="color:var(--muted);font-size:13px">Total HT&nbsp;: <b>${eur(ht)}</b></div><div style="color:var(--muted);font-size:13px">TVA ${rate}%&nbsp;: <b>${eur(tva)}</b></div><div class="val">${eur(ttc)} <span style="font-size:12px;color:var(--muted)">TTC</span></div>`
     : `<div class="val">${eur(ht)}</div><div style="color:var(--faint);font-size:11px">TVA non applicable</div>`;
-    if(ED.lignes.some(l=>l.src==='todo'&&!(+l.montant))) box.innerHTML=`<div class="tag-ia" style="display:inline-block;margin-bottom:6px">Total incomplet — prix à saisir</div>`+box.innerHTML; }
+    if(ED.lignes.some(_incomplete)) box.innerHTML=`<div class="tag-ia" style="display:inline-block;margin-bottom:6px">Total incomplet — quantité ou prix à saisir</div>`+box.innerHTML; }
 };
 
 async function saveDevis(){
@@ -1319,7 +1322,7 @@ async function saveDevis(){
   ED.descChantier=$('#e-desc')?.value.trim()||''; ED.acompte=$('#e-acompte')?.value||''; ED.duree=$('#e-duree')?.value.trim()||''; ED.tva=$('#e-tva')?.value??ED.tva;
   const lignes=ED.lignes.filter(l=>l.categorie.trim()||(+l.montant));
   if(!lignes.length){em.innerHTML='<div class="msg err">Ajoutez au moins un poste avec un prix.</div>';return;}
-  if(lignes.some(l=>l.src==='todo'&&!(+l.montant))){em.innerHTML='<div class="msg err">Un poste n\'a pas encore de prix (« Prix à saisir »). Complétez-le ou supprimez la ligne.</div>';return;}
+  if(lignes.some(_incomplete)){em.innerHTML='<div class="msg err">Un poste proposé par l\'IA n\'a pas encore de quantité ou de prix. Complétez-le ou supprimez la ligne.</div>';return;}
   if(lignes.some(l=>l.src==='ia')&&!confirm('Certains prix sont des estimations de l\'IA non confirmées. Enregistrer quand même ?')) return;
   if(!ED.client_id&&!ED.newClient){em.innerHTML='<div class="msg err">Choisissez un client ou saisissez-en un nouveau.</div>';return;}
   btn.disabled=true;btn.textContent='Enregistrement…';
@@ -1440,7 +1443,7 @@ window.toggleDictee=(target)=>{
   _rec=new SR(); _rec.lang=dictLang(); _rec.continuous=true; _rec.interimResults=true;
   const base=(ta.value?ta.value.trim()+' ':'');
   let finals='';
-  _rec.onresult=e=>{ let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const r=e.results[i]; if(r.isFinal) finals+=r[0].transcript+' '; else interim+=r[0].transcript; } ta.value=base+finals+interim; };
+  _rec.onresult=e=>{ let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const r=e.results[i]; if(r.isFinal) finals+=r[0].transcript+' '; else interim+=r[0].transcript; } ta.value=base+finals+interim; window._aiVoice=true; };
   _rec.onerror=e=>{ if(msg&&e.error!=='aborted'&&e.error!=='no-speech') msg.innerHTML=`<div class="msg err">Micro : ${e.error==='not-allowed'?'autorisez l\'accès au micro dans le navigateur.':esc(e.error)}</div>`; };
   _rec.onend=()=>{ _recOn=false; if(btn){btn.classList.remove('rec');btn.textContent='🎤 Dicter';} ta.value=(base+finals).trim()||ta.value; };
   try{ _rec.start(); _recOn=true; if(msg) msg.innerHTML=''; if(btn){btn.classList.add('rec');btn.textContent='⏹ Stop';} }catch(e){ if(msg) msg.innerHTML=`<div class="msg err">${esc(e.message)}</div>`; }
@@ -2761,7 +2764,7 @@ window.assistAI=async()=>{
     _assistImgs=[];
     applyAILines(lines,t);
   }catch(e){
-    if(msg) msg.innerHTML=`<div class="msg err">${esc(e.message||String(e))}</div>`;
+    if(msg) msg.innerHTML=`<div class="msg err">${esc(e.message||String(e))}</div><div style="margin-top:8px"><button class="btn-mini" onclick="manualFromAssist()">✍️ Continuer à la main</button></div>`;
     if(btn){ btn.disabled=false; btn.textContent="✨ Créer le devis avec l'IA"; }
   }
 };
@@ -2786,19 +2789,27 @@ function renderProTab(tab){
 }
 function useTemplate(key){const rows=PRO_TEMPLATES[key]||[];const lines=rows.map((r,i)=>({categorie:r[0],description:'',quantite:r[1],unite:r[2],prix_unitaire:r[3],montant:r[1]*r[3],ordre:i}));const prev=lines.map(x=>`<div class="pro-item"><span>${esc(x.categorie)}<br><small class="muted">${x.quantite} ${esc(x.unite)} × ${eur(x.prix_unitaire)}</small></span><b>${eur(x.montant)}</b></div>`).join('');$('#ai-preview').innerHTML=prev+`<div class="pro-actions"><button class="btn" onclick='applyAILines(${JSON.stringify(lines)})'>Utiliser dans un devis</button></div>`}
 function generateAIQuote(){const t=($('#ai-desc')?.value||'').toLowerCase();let key=t.includes('salle de bain')||t.includes('douche')||t.includes('baignoire')?'salle_de_bain':t.includes('placo')||t.includes('isolation')?'placo':'peinture';useTemplate(key)}
-let _aiDraft=null;
+let _aiDraft=null, _aiBusy=false;
 async function fetchAILines(t,images=[]){
-  const r=await fetch(AI_FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.token||SUPABASE_KEY}`,'apikey':SUPABASE_KEY},body:JSON.stringify({
-    description:t, images:(images||[]).slice(0,3), tva:(S.company&&S.company.tva_applicable?20:0),
+  if(_aiBusy) throw new Error('Génération déjà en cours…');
+  _aiBusy=true; try{ return await _fetchAILines(t,images); } finally{ _aiBusy=false; }
+}
+async function _fetchAILines(t,images=[]){
+  const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),75000);
+  const channel=(images&&images.length&&!t)?'photo':(window._aiVoice?'voice':'text');
+  let r; try{ r=await fetch(AI_FN,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.token||SUPABASE_KEY}`,'apikey':SUPABASE_KEY},body:JSON.stringify({
+    description:t, images:(images||[]).slice(0,3), channel, tva:(S.company&&S.company.tva_applicable?20:0),
     bibliotheque:(S.biblio||[]).map(b=>({designation:b.designation,unite:b.unite,prix_unitaire:b.prix_unitaire}))
-  })});
+  })}); }catch(e){ throw new Error(e.name==='AbortError'?'L\'IA met trop de temps à répondre. Votre texte est conservé : réessayez ou continuez à la main.':'Connexion impossible. Votre texte est conservé : réessayez ou continuez à la main.'); }
+  finally{ clearTimeout(timer); }
+  window._aiVoice=false;
   let d; try{ d=await r.json(); }catch(e){ throw new Error('Réponse illisible du serveur ('+r.status+').'); }
   if(d.quota){ _aiQuota=d.quota; renderAIQuota(); }
   if(d.error) throw new Error(d.error);
   _aiDraft = d.draft||null;
   if(d.draft) return (d.lignes||[]).map((x,i)=>{ const forfait=x.unite==='forfait'; const pu=x.prix_unitaire;
     return {categorie:x.categorie||'',description:x.description||'',quantite:forfait?'':(x.quantite??''),unite:x.unite||'forfait',prix_unitaire:forfait?'':(pu??''),
-      montant:x.montant??'',ordre:i,src:pu==null?'todo':(SRC_ED[x.price_source]||'ia'),evidence:x.evidence||'',library_ref:x.library_ref||''}; });
+      montant:x.montant??'',ordre:i,src:pu==null?'todo':(SRC_ED[x.price_source]||'ia'),evidence:x.evidence||'',library_ref:x.library_ref||'',origin:x.origin||'text'}; });
   return (d.lignes||[]).map((x,i)=>{ const forfait=(x.unite==='forfait'||!x.quantite); const q=forfait?1:(+x.quantite||1); const pu=+x.prix_unitaire||0; const inB=(S.biblio||[]).some(b=>Math.abs((+b.prix_unitaire||0)-pu)<0.005 && pu>0);
     const src = x.source==='bibliotheque' ? 'biblio' : (x.source==='estimation' ? 'ia' : (inB?'biblio':'ia'));
     return {categorie:x.categorie||'',description:x.description||'',quantite:forfait?'':q,unite:forfait?'forfait':(x.unite||'forfait'),prix_unitaire:forfait?'':pu,montant:forfait?pu:Math.round(q*pu*100)/100,ordre:i,src}; });
@@ -2815,7 +2826,7 @@ async function generateAIDevis(){
     prev.innerHTML=lines.map(x=>`<div class="pro-item"><span><b>${esc(x.categorie)}</b>${aiSrcTag(x)}${x.description?'<br><small class="muted">'+esc(x.description)+'</small>':''}</span><b>${x.montant===''||x.montant==null?'—':eur(x.montant)}</b></div>`).join('')+aiDraftNotes()+`<div style="text-align:right;margin-top:10px;font-family:'Space Grotesk';font-weight:700;font-size:17px">${lines.some(x=>x.src==='todo')?'Total incomplet : ':'Total HT : '}${eur(total)}</div><div class="pro-actions"><button class="btn" onclick='applyAILines(${JSON.stringify(lines)},${JSON.stringify(t).replace(/'/g,"\\u0027")})'>Utiliser dans un devis</button></div>`;
   }catch(e){ prev.innerHTML=`<div class="msg err">Erreur : ${esc(String(e))}. Vérifie la fonction ai-devis et le secret ANTHROPIC_API_KEY.</div>`; }
 }
-function aiSrcTag(x){ return x.src==='ia'?' <span class="tag-ia">⚠️ Estimation IA à confirmer</span>':x.src==='user'?' <span class="tag-ok">✓ Prix saisi</span>':x.src==='biblio'?' <span class="tag-src">📚 Bibliothèque</span>':x.src==='todo'?' <span class="tag-ia">Prix à saisir</span>':''; }
+function aiSrcTag(x){ return (x.origin==='photo'?' <span class="tag-src">📷 Vu sur photo</span>':'')+(x.src==='ia'?' <span class="tag-ia">⚠️ Estimation IA à confirmer</span>':x.src==='user'?' <span class="tag-ok">✓ Prix saisi</span>':x.src==='biblio'?' <span class="tag-src">📚 Bibliothèque</span>':x.src==='todo'?' <span class="tag-ia">Prix à saisir</span>':''); }
 function aiDraftNotes(){ const d=_aiDraft; if(!d) return ''; let h='';
   if(d.questions&&d.questions.length) h+=`<div class="msg" style="margin-top:10px;text-align:left"><b>Questions à préciser</b><ul style="margin:6px 0 0 18px">${d.questions.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div>`;
   if(d.suggestions&&d.suggestions.length) h+=`<div class="msg" style="margin-top:10px;text-align:left"><b>Travaux possibles — hors total</b>${d.suggestions.map((q,k)=>`<div id="ai-sg-${k}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><span style="flex:1;min-width:140px">${esc(q)}</span><button class="btn-mini" onclick="aiSuggest(${k},1)">Ajouter</button><button class="btn-mini" onclick="aiSuggest(${k},0)">Déjà inclus</button><button class="btn-mini" onclick="aiSuggest(${k},0)">Exclure</button></div>`).join('')}</div>`;
@@ -2827,7 +2838,7 @@ function applyAILines(lines,desc){
   lines=(lines||[]).concat(_aiExtra.map(s=>({categorie:s,description:'',quantite:'',unite:'forfait',prix_unitaire:'',montant:'',src:'todo'}))); _aiExtra=[];
   ED={ numero:nextNum('DEV',S.devis), date:today(), client_id:'', newClient:'', newAddr:'', mat:detectMat(desc), notes:'',
        descChantier:desc||'', acompte:'', duree:'', tva:(S.company&&S.company.tva_applicable?20:0),
-       lignes:(lines||[]).map(x=>({categorie:x.categorie||'',description:x.description||'',quantite:x.quantite??'',unite:x.unite||'forfait',prix_unitaire:x.prix_unitaire??'',montant:x.montant??'',src:x.src||'',evidence:x.evidence||'',library_ref:x.library_ref||''})) };
+       lignes:(lines||[]).map(x=>({categorie:x.categorie||'',description:x.description||'',quantite:x.quantite??'',unite:x.unite||'forfait',prix_unitaire:x.prix_unitaire??'',montant:x.montant??'',src:x.src||'',evidence:x.evidence||'',library_ref:x.library_ref||'',origin:x.origin||''})) };
   const d=_aiDraft; if(d){ const q=(d.questions||[]), w=(d.warnings||[]).filter(x=>x.code!=='champ_inconnu');
     if(q.length||w.length) ED.aiNotes=(q.length?`<b>Questions à préciser avant d'envoyer</b><ul style="margin:6px 0 8px 18px">${q.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+(w.length?`<div style="font-size:12.5px;color:var(--muted)">${w.map(x=>'• '+esc(x.message)).join('<br>')}</div>`:''); }
   closeProStudio(); go('editor');
@@ -2955,7 +2966,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-22-2256';
+const BATIX_VERSION='2026-12-22-2320';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();

@@ -11,7 +11,7 @@ const MODEL = "claude-sonnet-5-5";
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { description, bibliotheque, images, tva, revision } = await req.json();
+    const { description, bibliotheque, images, tva, revision, channel } = await req.json();
     const key = Deno.env.get("ANTHROPIC_API_KEY");
     if (!key) return json({ error: "Clé API manquante côté serveur." }, 500);
     const desc = String(description || "").slice(0, 4000);
@@ -60,7 +60,8 @@ Deno.serve(async (req) => {
     const i = text.indexOf("{"), j = text.lastIndexOf("}");
     let draft;
     try {
-      draft = buildDraft(JSON.parse(i >= 0 && j > i ? text.slice(i, j + 1) : text), { description: desc, bibliotheque: lib, tvaRate: Number(tva) || 0, revision: Number(revision) || 1 });
+      draft = buildDraft(JSON.parse(i >= 0 && j > i ? text.slice(i, j + 1) : text), { description: desc, bibliotheque: lib, tvaRate: Number(tva) || 0, revision: Number(revision) || 1,
+        hasImages: imgs.length > 0, photos: imgs.length, channel: imgs.length && !desc.trim() ? "photo" : channel });
     } catch (_) {
       await refund();
       const tooLong = data?.stop_reason === "max_tokens";
