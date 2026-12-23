@@ -163,6 +163,62 @@ textarea.inp{resize:vertical;min-height:64px}
 .aide-q summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:10px}
 .aide-q summary::-webkit-details-marker{display:none}.aide-q summary::after{content:'+';color:var(--accent);font-size:18px;line-height:1}
 .aide-q[open] summary::after{content:'–'}.aide-q p{margin:8px 0 0;color:var(--muted);font-size:13.5px;line-height:1.5}
+/* ---- Vitrine ---- */
+#landing{min-height:100vh;color:var(--ink);background:radial-gradient(90% 60% at 80% -10%,rgba(255,106,43,.20),transparent 60%),radial-gradient(70% 50% at 0% 30%,rgba(77,124,255,.12),transparent 60%),var(--bg,#070a16)}
+#landing a{color:inherit;text-decoration:none}
+.lp-nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px clamp(16px,5vw,56px);background:rgba(7,10,22,.78);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.06)}
+.lp-nav nav{display:flex;gap:26px;font-size:14px;color:var(--muted)}.lp-nav nav a:hover{color:var(--ink)}
+.lp-nav-act{display:flex;align-items:center;gap:12px}
+.lp-link{background:none;border:none;color:var(--ink);font:600 14px/1 inherit;cursor:pointer;padding:8px 4px}
+.lp-hero{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,5vw,64px);align-items:center;max-width:1180px;margin:0 auto;padding:clamp(36px,7vw,90px) clamp(16px,5vw,56px) clamp(28px,5vw,60px)}
+.lp-pill{display:inline-block;font-size:12.5px;font-weight:600;color:var(--accent-soft,#ff9b63);border:1px solid rgba(255,106,43,.35);background:rgba(255,106,43,.08);padding:6px 12px;border-radius:999px}
+.lp-hero h1{font:700 clamp(34px,5.4vw,60px)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.025em;margin:18px 0 16px}
+.lp-hero h1 em{font-style:normal;white-space:nowrap;background:linear-gradient(90deg,#ff6a2b,#ffb44d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lp-hero p{font-size:clamp(15.5px,1.6vw,18px);line-height:1.55;color:var(--muted);max-width:520px;margin:0}
+.lp-hero p b{color:var(--ink)}
+.lp-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.lp-note{margin-top:14px;font-size:12.5px;color:var(--faint)}
+.lp-mock{position:relative;display:grid;gap:14px}
+.lp-mock-say{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-radius:16px 16px 16px 4px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);max-width:92%}
+.lp-mock-say p{margin:0;font-size:14px;line-height:1.45;color:var(--ink)}
+.lp-mock-doc{background:#fff;color:#1a2233;border-radius:18px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.5);transform:rotate(1.2deg)}
+.lp-mock-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #eef1f6;padding-bottom:10px;margin-bottom:6px}
+.lp-mock-top b{font:700 20px/1 'Space Grotesk',sans-serif;color:#3aa57f;letter-spacing:.04em}.lp-mock-top span{font-size:12px;color:#7a8499}
+.lp-mock-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #eef1f6}
+.lp-mock-row b{display:block;font-size:14.5px}.lp-mock-row small{display:block;color:#7a8499;font-size:12px;margin:2px 0 5px}
+.lp-mock-row i{font-style:normal;font-size:11px;font-weight:600;color:#1f9d6b;background:#e6f7ef;padding:2px 8px;border-radius:99px}
+.lp-mock-row strong{font:600 15px/1.2 'Space Grotesk',sans-serif;white-space:nowrap}
+.lp-mock-tot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:12px 14px;border-radius:10px;background:#3aa57f;color:#fff}.lp-mock-tot b{font:700 18px/1 'Space Grotesk',sans-serif}
+.lp-mock-sign{margin-top:12px;font-size:12.5px;color:#5a6478;text-align:center}
+.lp-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:1180px;margin:0 auto;padding:10px clamp(16px,5vw,56px) 20px}
+.lp-steps>div{padding:22px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.lp-steps span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#ff6a2b,#ff9b63);color:#1a0f08;font:700 16px/1 'Space Grotesk',sans-serif}
+.lp-steps h3,.lp-f h3{font:600 17px/1.2 'Space Grotesk',sans-serif;margin:14px 0 6px}
+.lp-steps p,.lp-f p,.lp-trust p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.lp-sec{max-width:1180px;margin:0 auto;padding:clamp(36px,6vw,72px) clamp(16px,5vw,56px) 0}
+.lp-sec h2,.lp-final h2{font:700 clamp(24px,3.4vw,36px)/1.15 'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0 0 24px}
+.lp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.lp-f{padding:20px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.lp-f>span{font-size:24px}.lp-f h3{font-size:15.5px;margin-top:10px}
+.lp-trust{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.lp-trust>div{padding:18px 20px;border-radius:16px;border:1px dashed rgba(255,255,255,.14)}.lp-trust b{display:block;margin-bottom:6px;font-size:15px}
+.lp-price{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:28px;align-items:center;padding:28px;border-radius:22px;border:1px solid rgba(255,106,43,.35);background:radial-gradient(120% 140% at 0% 0%,rgba(255,106,43,.14),transparent 55%),var(--surface)}
+.lp-amount{font:700 44px/1 'Space Grotesk',sans-serif}.lp-amount small{font-size:16px;color:var(--muted);font-weight:500}
+.lp-free{color:var(--accent-soft,#ff9b63);font-weight:600;font-size:14px;margin:8px 0 18px}
+.lp-price-l>small{display:block;text-align:center;margin-top:10px;color:var(--faint);font-size:12px}
+.lp-price ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;font-size:14.5px}
+.lp-price li::before{content:'✓';color:#5fe0a8;font-weight:700;margin-right:9px}
+.lp-faq{max-width:760px}
+.lp-final{text-align:center;padding:clamp(48px,8vw,96px) 16px clamp(36px,6vw,64px)}
+.lp-foot{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:22px clamp(16px,5vw,56px);border-top:1px solid rgba(255,255,255,.07);color:var(--faint);font-size:12.5px}
+.lp-foot a{text-decoration:underline!important}
+@media(max-width:900px){
+  .lp-nav nav{display:none}
+  .lp-hero{grid-template-columns:1fr}.lp-mock-doc{transform:none}
+  .lp-steps,.lp-trust{grid-template-columns:1fr}.lp-grid{grid-template-columns:1fr 1fr}
+  .lp-price{grid-template-columns:1fr;padding:22px}.lp-price ul{grid-template-columns:1fr}
+}
+@media(max-width:520px){ .lp-grid{grid-template-columns:1fr} .lp-link{display:none} .lp-cta .btn{flex:1 1 100%;text-align:center} }
 /* ---- Mon entreprise ---- */
 .ent{max-width:1040px;margin:0 auto}
 .ent-hero{display:grid;grid-template-columns:auto 1fr minmax(220px,300px);gap:22px;align-items:center;padding:24px;border-radius:22px;border:1px solid var(--line);background:radial-gradient(120% 140% at 0% 0%,rgba(255,106,43,.16),transparent 55%),linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015));margin-bottom:18px}
@@ -639,9 +695,87 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
 <body>
 
 <!-- ============ AUTH ============ -->
+<!-- ============ VITRINE ============ -->
+<div id="landing" class="hidden">
+  <header class="lp-nav">
+    <div class="brand"><span class="glyph">B</span> Batix</div>
+    <nav><a href="#lp-fonctions">Fonctions</a><a href="#lp-tarif">Tarif</a><a href="#lp-faq">Questions</a></nav>
+    <div class="lp-nav-act"><button class="lp-link" onclick="lpGo('login')">Se connecter</button><button class="btn sm" onclick="lpGo('signup')">Essayer gratuitement</button></div>
+  </header>
+
+  <section class="lp-hero">
+    <div class="lp-hero-txt">
+      <span class="lp-pill">Pour les artisans du bâtiment</span>
+      <h1>Le devis est prêt<br>avant de quitter <em>le client.</em></h1>
+      <p>Décrivez le chantier à l'écrit, à la voix ou en photo. Batix prépare le devis avec <b>vos</b> prix, le fait signer sur téléphone et le transforme en facture.</p>
+      <div class="lp-cta"><button class="btn" onclick="lpGo('signup')">Essayer gratuitement 1 mois</button><button class="btn ghost" onclick="document.getElementById('lp-fonctions').scrollIntoView({behavior:'smooth'})">Voir comment ça marche</button></div>
+      <div class="lp-note">Puis 29,90 € / mois · sans engagement · sur téléphone, tablette et ordinateur</div>
+    </div>
+    <div class="lp-mock" aria-hidden="true">
+      <div class="lp-mock-say"><span>🎤</span><p>« Peinture murs 20 m² à 25 € le m² et pose de plinthes 10 ml à 8 € »</p></div>
+      <div class="lp-mock-doc">
+        <div class="lp-mock-top"><b>DEVIS</b><span>n° DEV-2026-080</span></div>
+        <div class="lp-mock-row"><div><b>Peinture des murs</b><small>20 m² × 25,00 €</small><i class="ok">✓ Prix saisi</i></div><strong>500,00 €</strong></div>
+        <div class="lp-mock-row"><div><b>Pose de plinthes</b><small>10 ml × 8,00 €</small><i class="ok">✓ Prix saisi</i></div><strong>80,00 €</strong></div>
+        <div class="lp-mock-tot"><span>Net à payer</span><b>580,00 €</b></div>
+        <div class="lp-mock-sign">✍️ Signé par le client sur son téléphone</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-steps">
+    <div><span>1</span><h3>Décrivez</h3><p>Tapez, dictez ou prenez une photo du chantier. En français, comme vous parlez.</p></div>
+    <div><span>2</span><h3>Vérifiez</h3><p>Chaque prix indique d'où il vient : saisi par vous, votre bibliothèque ou vos anciens devis. L'IA n'invente pas vos tarifs.</p></div>
+    <div><span>3</span><h3>Envoyez</h3><p>PDF à votre logo, lien de signature pour le client, puis facture en un clic.</p></div>
+  </section>
+
+  <section class="lp-sec" id="lp-fonctions">
+    <h2>Tout le suivi d'un chantier, au même endroit</h2>
+    <div class="lp-grid">
+      <div class="lp-f"><span>✨</span><h3>Assistant devis IA</h3><p>Texte, dictée ou photo. Les quantités et les prix que vous donnez sont repris tels quels.</p></div>
+      <div class="lp-f"><span>📚</span><h3>Vos prix d'abord</h3><p>Bibliothèque de prix et historique de vos devis acceptés. Un prix proposé par l'IA est toujours signalé et à confirmer.</p></div>
+      <div class="lp-f"><span>✍️</span><h3>Signature en ligne</h3><p>Le client reçoit un lien et signe le devis depuis son téléphone.</p></div>
+      <div class="lp-f"><span>🧾</span><h3>Factures et acomptes</h3><p>Un devis accepté devient une facture. Suivi de ce qui est payé et de ce qui reste dû.</p></div>
+      <div class="lp-f"><span>🏗️</span><h3>Chantiers</h3><p>Rapport journalier, photos, PV de réception signé sur place.</p></div>
+      <div class="lp-f"><span>👷</span><h3>Brigade et paie</h3><p>Heures, jours ou mois par ouvrier, et le coût de main-d'œuvre de chaque chantier.</p></div>
+      <div class="lp-f"><span>💶</span><h3>Comptabilité et trésorerie</h3><p>Chiffre d'affaires, cotisations estimées, encaissements, relances des impayés.</p></div>
+      <div class="lp-f"><span>📄</span><h3>Documents propres</h3><p>Logo, mentions obligatoires, TVA ou franchise en base, assurance décennale, IBAN.</p></div>
+    </div>
+  </section>
+
+  <section class="lp-sec lp-trust">
+    <div><b>🔒 Vos données restent à vous</b><p>Chaque entreprise ne voit que ses devis, ses factures et ses clients.</p></div>
+    <div><b>🇪🇺 Hébergé en Europe</b><p>Base de données située en France (Paris).</p></div>
+    <div><b>💾 Sauvegarde</b><p>Sauvegarde quotidienne, et export complet de vos données quand vous voulez.</p></div>
+  </section>
+
+  <section class="lp-sec" id="lp-tarif">
+    <h2>Un seul tarif, tout inclus</h2>
+    <div class="lp-price">
+      <div class="lp-price-l"><div class="lp-amount">29,90 € <small>/ mois</small></div><div class="lp-free">✦ 1 mois d'essai gratuit</div>
+        <button class="btn block" onclick="lpGo('signup')">Commencer l'essai gratuit</button><small>Sans engagement. Paiement sécurisé par Stripe.</small></div>
+      <ul><li>Devis et factures illimités</li><li>Assistant IA inclus : texte, dictée, photo</li><li>Signature en ligne des devis</li><li>Chantiers, brigade, paie</li><li>Comptabilité, trésorerie, relances</li><li>Aide par email</li></ul>
+    </div>
+  </section>
+
+  <section class="lp-sec" id="lp-faq">
+    <h2>Questions fréquentes</h2>
+    <div class="lp-faq">
+      <details class="aide-q"><summary>Est-ce que ça marche sur mon téléphone ?</summary><p>Oui. Batix s'ouvre dans le navigateur de votre téléphone, de votre tablette ou de votre ordinateur, sans rien installer. Vos données sont les mêmes partout.</p></details>
+      <details class="aide-q"><summary>Je suis auto-entrepreneur, c'est prévu ?</summary><p>Oui. La mention « TVA non applicable, art. 293 B du CGI » est gérée, tout comme la TVA à 5,5 %, 10 % ou 20 % si vous y êtes soumis.</p></details>
+      <details class="aide-q"><summary>L'IA décide-t-elle de mes prix ?</summary><p>Non. Elle reprend vos prix, ceux de votre bibliothèque ou de vos anciens devis. Quand il n'y a rien, elle vous laisse le prix à saisir ou vous propose une estimation clairement signalée.</p></details>
+      <details class="aide-q"><summary>Comment se passe l'essai ?</summary><p>Vous créez votre espace, vous activez l'essai et vous utilisez tout Batix pendant un mois. L'abonnement à 29,90 € par mois commence ensuite, sans engagement de durée.</p></details>
+      <details class="aide-q"><summary>Et si j'ai une question ?</summary><p>Écrivez-nous à contact@fixar-pro.fr.</p></details>
+    </div>
+  </section>
+
+  <section class="lp-final"><h2>Votre prochain devis en deux minutes.</h2><button class="btn" onclick="lpGo('signup')">Essayer gratuitement</button></section>
+  <footer class="lp-foot"><div class="brand"><span class="glyph">B</span> Batix</div><span>Édité par FIXAR SASU · <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a></span></footer>
+</div>
+
 <div id="auth">
   <div class="auth-hero">
-    <div class="brand"><span class="glyph">B</span> Batix</div>
+    <div class="brand" style="cursor:pointer" onclick="showLanding()" title="Retour à la présentation"><span class="glyph">B</span> Batix</div>
     <div class="hero-copy">
       <h2>Vos devis et factures,<br><em>enfin au propre.</em></h2>
       <p>Créez des devis clairs en quelques secondes, transformez-les en factures, gardez tout au même endroit. Pensé pour les artisans et le bâtiment.</p>
@@ -665,6 +799,11 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
     </div>
   </div>
 </div>
+
+<script>
+/* Visiteur sans session : on montre la vitrine tout de suite (pas de flash du formulaire) */
+(function(){try{var q=location.search,h=location.hash;if(!localStorage.getItem('batix_session')&&!/[?&](d|sub)=/.test(q)&&!/access_token|type=recovery/.test(h)){document.getElementById('auth').classList.add('hidden');document.getElementById('landing').classList.remove('hidden');}}catch(e){}})();
+</script>
 
 <!-- ============ APP ============ -->
 <div id="app" class="hidden">
@@ -936,6 +1075,8 @@ async function signAll(urls){
 }
 
 /* ---- AUTH UI ---- */
+window.showLanding=()=>{ $('#auth').classList.add('hidden'); $('#landing').classList.remove('hidden'); window.scrollTo(0,0); };
+window.lpGo=mode=>{ S.mode=mode; authMsg(''); renderAuthMode(); $('#landing').classList.add('hidden'); $('#auth').classList.remove('hidden'); window.scrollTo(0,0); const f=$(mode==='signup'?'#a-company':'#a-email'); if(f) setTimeout(()=>f.focus(),50); };
 function renderAuthMode(){
   const signup = S.mode==='signup';
   $('#auth-title').textContent = signup?'Créer votre espace':'Bon retour';
@@ -3088,7 +3229,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-22-2358';
+const BATIX_VERSION='2026-12-23-2205';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
