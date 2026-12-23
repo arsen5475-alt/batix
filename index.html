@@ -893,11 +893,21 @@ let _simonaHist = [];
 const SUPABASE_KEY = 'sb_publishable_SCBPyFQ7ktB9Znho8MM6kg_w-cphtSI';
 const STRIPE_PK = 'pk_test_51TIDpFCc7aKhAFJN6z2YdLzXD0RFrYDyJslZPBvs0rZD7H5rbJyM0BtMOOsA0SypqwXkd4N56MJhWEIMxVmcQXny0004k1pwha';
 const CHECKOUT_FN = SUPABASE_URL + '/functions/v1/stripe-checkout';
+const PORTAL_FN = SUPABASE_URL + '/functions/v1/stripe-portal';
 const SUB_OK = ['active','trialing'];
 function subActive(){ return SUB_OK.includes((S.company&&S.company.subscription_status)||''); }
 async function refreshCompany(){
   try{ const c=await db('companies',{query:`?id=eq.${S.company.id}&select=*`}); if(c&&c[0]){ S.company=c[0]; } }catch(e){}
 }
+window.openPortal=async(btnId)=>{
+  const btn=btnId?document.getElementById(btnId):null; const lbl=btn?btn.textContent:''; if(btn){ btn.disabled=true; btn.textContent='Ouverture…'; }
+  const fail=m=>{ const el=document.getElementById('sub-msg'); if(el) el.innerHTML=`<div class="msg err" style="margin-top:10px">${esc(m)}</div>`; else alert(m); if(btn){ btn.disabled=false; btn.textContent=lbl; } };
+  try{
+    const r=await fetch(PORTAL_FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.token||SUPABASE_KEY}`,'apikey':SUPABASE_KEY},body:'{}'});
+    const d=await r.json().catch(()=>({})); if(d.url){ location.href=d.url; return; }
+    fail(d.code==='no_customer'?"Cet espace n'a pas d'abonnement Stripe à gérer. Pour toute question : "+SUPPORT_MAIL:(d.error||'Portail indisponible. Réessayez dans un instant.'));
+  }catch(e){ fail('Connexion impossible. Réessayez dans un instant.'); }
+};
 window.startCheckout=async(btnId)=>{
   const btn=btnId?document.getElementById(btnId):null; if(btn){ btn.disabled=true; btn.dataset.t=btn.textContent; btn.textContent='Ouverture du paiement…'; }
   try{
@@ -2850,7 +2860,7 @@ function viewAide(){
     ['Comment transformer un devis en facture ?',"Dans « Devis », acceptez le devis puis utilisez le bouton « € Facture » sur sa carte."],
     ['Où mettre mon logo, mon IBAN et mon assurance ?',"Dans « Mon entreprise ». Ces informations apparaissent automatiquement sur vos devis et factures."],
     ['Mes données sont-elles privées ?',"Oui. Chaque entreprise ne voit que ses propres devis, factures et clients. Vous pouvez télécharger une sauvegarde dans « Mon entreprise » → « Vos données »."],
-    ['Comment gérer mon abonnement ?',"Dans « Mon entreprise » → « Abonnement Batix »."],
+    ['Comment gérer ou annuler mon abonnement ?',"Dans « Mon entreprise » → « Abonnement Batix » → « Gérer mon abonnement ». Vous pouvez y changer de carte, voir vos paiements ou annuler. Après une annulation, l'accès reste ouvert jusqu'à la fin de la période déjà payée."],
   ];
   $('#view').innerHTML=`
     <div class="ent">
@@ -2938,7 +2948,10 @@ function viewSettings(){
       <label class="fld"><span>Compagnie + n° de contrat</span><input class="inp" id="s-assur" placeholder="Ex : AXA — n° 12345678" value="${esc(c.assurance||'')}"></label>`)}
     ${sec('💳','Abonnement Batix',esc(stLbl)+(SUB_OK.includes(st)?' — merci de votre confiance.':''),`
       <div class="ent-row"><div><div class="ent-price">29,90 € <small>/ mois</small></div><div class="muted" style="font-size:12.5px">Devis, factures, chantiers et assistant IA.</div></div>
-      <button class="btn ghost sm" id="sub-btn" onclick="startCheckout('sub-btn')">${SUB_OK.includes(st)?'Gérer / renouveler':"S'abonner"}</button></div>`)}
+      ${SUB_OK.includes(st)||st==='past_due'
+        ? `<button class="btn ghost sm" id="sub-btn" onclick="openPortal('sub-btn')">Gérer mon abonnement</button>`
+        : `<button class="btn sm" id="sub-btn" onclick="startCheckout('sub-btn')">${st==='canceled'?'Réactiver mon abonnement':"S'abonner"}</button>`}</div>
+      <div class="muted" style="font-size:12px;margin-top:10px">${SUB_OK.includes(st)||st==='past_due'?'Changer de carte, voir vos paiements ou annuler : tout se fait sur la page sécurisée Stripe. En cas d\'annulation, vous gardez l\'accès jusqu\'à la fin de la période payée.':'Sans engagement : annulable à tout moment depuis cette page.'}</div><div id="sub-msg"></div>`)}
     ${sec('💾','Vos données',"Une copie complète de votre entreprise, à garder chez vous.",`
       <div class="ent-row"><div class="muted" style="font-size:13px">Devis, factures, clients, bibliothèque…</div><button class="btn ghost sm" onclick="exportBackup()">Télécharger la sauvegarde</button></div>`)}
     </div>
@@ -3229,7 +3242,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-23-2205';
+const BATIX_VERSION='2026-12-23-2225';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
@@ -3245,7 +3258,7 @@ renderAuthMode();
   if(tok){ try{ await renderPublic(tok); }catch(e){} return; }
   if(handleAuthHash()) return;
   const _sub=new URLSearchParams(location.search).get('sub');
-  if(_sub){ history.replaceState(null,'',APP_URL); window._subReturn=_sub; }
+  if(_sub){ history.replaceState(null,'',location.pathname); window._subReturn=_sub; }
   try{ await restoreSession(); }catch(e){}
 })();
 </script>
