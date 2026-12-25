@@ -27,6 +27,9 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   assert.deepEqual([g.qL.sol, g.qL.perimetre, g.qL.murs], [16, 18, 45]);                                                 // pièce en L
   assert.deepEqual(g.r2, [[0, 0], [520, 0], [520, 300], [0, 300]]); assert.equal(g.L2area, 18);
   assert.deepEqual(g.len, [420, 420, 420, 83, null]);
+  // queue de 40 cm laissée par un doigt (cas réel sur iPhone) : retirée, périmètre juste
+  const sp = await p.evaluate(() => { const c = plClean([[0, 0], [390, 0], [390, 300], [430, 300], [0, 300]]); return { c, per: plPerim(c) / 100, a: plArea(c) / 1e4, mid: plClean([[0, 0], [200, 0], [400, 0], [400, 300], [0, 300]]).length }; });
+  assert.deepEqual(sp.c, [[0, 0], [390, 0], [390, 300], [0, 300]]); assert.equal(sp.per, 13.8); assert.equal(sp.a, 11.7); assert.equal(sp.mid, 4);
 
   // 2) dessin au doigt d'une pièce en L sur la grille, fermeture sur le premier point
   await p.evaluate(() => { go('plans'); }); await p.waitForTimeout(200); await p.evaluate(() => plOpen()); await p.waitForTimeout(100);
