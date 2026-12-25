@@ -186,7 +186,7 @@ textarea.inp{resize:vertical;min-height:64px}
 #pl-svg .dr{fill:none;stroke:#ff6a2b;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}#pl-svg .dv{fill:#1c2540}#pl-svg .dv.first{fill:#ff6a2b}
 .pl-zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
 .pl-zoom button{width:38px;height:38px;border-radius:10px;border:1px solid #cfd5e4;background:#fff;color:#1c2540;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.12)}
-.pl-hint{position:absolute;left:10px;bottom:10px;right:150px;font-size:12.5px;color:#5a6478;pointer-events:none}
+.pl-hint{position:absolute;left:12px;top:10px;right:12px;font-weight:600;font-size:12.5px;color:#5a6478;pointer-events:none}
 .pl-card{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,106,43,.35);background:var(--surface)}
 .pl-card b{font-family:'Space Grotesk',sans-serif}.pl-card .inp{width:auto;max-width:190px;padding:8px 10px}.pl-card label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.pl-card label .inp{width:82px;text-align:right}
 .pl-card .muted{font-size:12px;flex:1;min-width:140px}.btn-mini.danger{color:#ff7a8a;border-color:rgba(255,122,138,.4)}
@@ -3007,6 +3007,10 @@ window.plAddRect=()=>{ const w=plLen(prompt('Longueur de la pièce — en mètre
   plPush(); const st=plS(); const ox=st.rooms.length?Math.max(...st.rooms.flatMap(r=>r.pts.map(p=>p[0])))+50:0;
   const r={id:plId(),nom:'Pièce '+(st.rooms.length+1),pts:[[ox,0],[ox+w,0],[ox+w,h],[ox,h]]}; st.rooms.push(r); PL.sel={t:'room',id:r.id}; PL.tool='select'; plFit(); };
 window.plRename=v=>{ const r=plS().rooms.find(x=>x.id===PL.sel.id); if(r){ r.nom=v; plTouch(); plDraw(true); } };
+window.plCloseDraft=()=>{ const st=plS(); let cl=plClean(PL.draft); if(plIsOrtho(cl,15)){ const o=plOrtho(cl); if(o.length>=4&&plArea(o)>=400) cl=o; }
+  if(cl.length<3||plArea(cl)<400){ PL.draft=[]; plDraw(); $('#pl-msg').innerHTML='<div class="msg err">Forme trop petite : recommencez en touchant au moins trois angles.</div>'; return; }
+  plPush(); const room={id:plId(),nom:'Pièce '+(st.rooms.length+1),pts:cl}; st.rooms.push(room); PL.draft=[]; PL.tool='select'; PL.sel={t:'room',id:room.id}; plFit(); };
+window.plDraftBack=()=>{ PL.draft.pop(); plDraw(); };
 window.plSquare=()=>{ const st=plS(), r=st.rooms.find(x=>x.id===PL.sel.id); if(!r) return; const o=plOrtho(r.pts); if(o.length<4||plArea(o)<400) return; plPush(); if(o.length!==r.pts.length) st.openings=st.openings.filter(x=>x.room!==r.id); r.pts=o; plDraw(); };
 window.plDelRoom=()=>{ const st=plS(); if(!confirm('Supprimer cette pièce ?')) return; plPush(); st.openings=st.openings.filter(o=>o.room!==PL.sel.id); st.rooms=st.rooms.filter(r=>r.id!==PL.sel.id); PL.sel=null; plDraw(); };
 window.plWallLen=v=>{ const n=plLen(v), s=PL.sel, r=plS().rooms.find(x=>x.id===s.id); if(n===null||!r) return plDraw(); plPush(); if(!plSetWallLen(r,s.wall,n)) _plUndo.pop(); plDraw(); };
@@ -3036,13 +3040,15 @@ function plDraw(keepSel){
   st.openings.forEach(o=>{ const r=st.rooms.find(x=>x.id===o.room); if(!r) return; const w=plWalls(r.pts)[o.wall]; if(!w) return; const ux=(w.b[0]-w.a[0])/w.len, uy=(w.b[1]-w.a[1])/w.len;
     const x1=w.a[0]+ux*o.pos, y1=w.a[1]+uy*o.pos, x2=x1+ux*o.w, y2=y1+uy*o.w, on=PL.sel&&PL.sel.t==='open'&&PL.sel.id===o.id;
     h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="op ${o.type}${on?' on':''}" style="stroke-width:${k*(o.type==='door'?2.2:1.6)}"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hit" data-open="${o.id}" style="stroke-width:${k*8}"/>`; });
-  if(PL.tool==='draw'&&PL.draft.length){ h+=`<polyline points="${PL.draft.map(p=>p.join(',')).join(' ')}" class="dr" style="stroke-width:${k}"/>`; PL.draft.forEach((p,i)=>{ h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${k*(i?1.3:2.2)}" class="dv${i?'':' first'}"/>`; }); }
+  if(PL.tool==='draw'&&PL.draft.length){ h+=`<polyline points="${PL.draft.map(p=>p.join(',')).join(' ')}" class="dr" style="stroke-width:${k}"/>`; PL.draft.forEach((p,i)=>{ h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${k*(i?1.3:2.2)}" class="dv${i?'':' first'}"/>`; if(i){ const a=PL.draft[i-1], L=Math.hypot(p[0]-a[0],p[1]-a[1]), vert=Math.abs(p[0]-a[0])<Math.abs(p[1]-a[1]); h+=`<text x="${(a[0]+p[0])/2+(vert?k*6:0)}" y="${(a[1]+p[1])/2-(vert?0:k*3.4)}" class="dim" style="font-size:${k*3.6}px">${plM(L)}</text>`; } }); }
   svg.innerHTML=h;
   const tb=$('#pl-tool-draw'); if(tb) tb.classList.toggle('on',PL.tool==='draw');
-  $('#pl-hint').textContent=PL.tool==='draw'?(PL.draft.length<3?'Touchez la grille pour poser les angles de la pièce.':'Touchez le premier point (orange) pour fermer la pièce.'):(st.rooms.length?'':'Ajoutez une pièce pour commencer.');
+  const nd=PL.draft.length; $('#pl-hint').textContent=PL.tool==='draw'?(nd===0?'Faites le tour de la pièce : touchez chaque angle, l\'un après l\'autre.':nd<3?`${nd} angle${nd>1?'s':''} posé${nd>1?'s':''}. Continuez le tour de la pièce.`:`${nd} angles posés. Continuez, ou fermez la pièce.`):(st.rooms.length?'':'Ajoutez une pièce pour commencer.');
   if(!keepSel) plSelPanel(); plQuantPanel();
 }
-function plSelPanel(){ const el=$('#pl-sel'); if(!el) return; const s=PL.sel, st=plS(); $('#pl-msg').innerHTML=''; if(!s){ el.innerHTML=''; return; }
+function plSelPanel(){ const el=$('#pl-sel'); if(!el) return; const s=PL.sel, st=plS(); $('#pl-msg').innerHTML='';
+  if(PL.tool==='draw'){ const n=PL.draft.length; el.innerHTML=`<div class="pl-card"><b>Dessin</b>${n>=3?'<button class="btn sm" onclick="plCloseDraft()">✓ Fermer la pièce</button>':''}${n?'<button class="btn-mini" onclick="plDraftBack()">Retirer le dernier angle</button>':''}<button class="btn-mini" onclick="plTool(\'draw\')">Arrêter</button><span class="muted">Une pièce simple : 4 angles. Une pièce en L : 6 angles.</span></div>`; return; }
+  if(!s){ el.innerHTML=''; return; }
   if(s.t==='room'){ const r=st.rooms.find(x=>x.id===s.id); if(!r) return; el.innerHTML=`<div class="pl-card"><b>Pièce</b><input class="inp" value="${esc(r.nom)}" oninput="plRename(this.value)" placeholder="Nom de la pièce">${!plIsOrtho(r.pts,0.6)&&plIsOrtho(r.pts,20)?'<button class="btn-mini" onclick="plSquare()">📐 Mettre d\'équerre</button>':''}<span class="muted">Touchez un mur pour changer sa longueur ou y poser une porte.</span><button class="btn-mini danger" onclick="plDelRoom()">Supprimer</button></div>`; }
   else if(s.t==='wall'){ const r=st.rooms.find(x=>x.id===s.id), w=r&&plWalls(r.pts)[s.wall]; if(!w) return; el.innerHTML=`<div class="pl-card"><b>Mur</b><label>Longueur <input class="inp" inputmode="decimal" value="${plM(w.len)}" onchange="plWallLen(this.value)" onfocus="this.select()"> m</label><span class="muted" style="flex:0 1 auto">4,20 ou 420</span><button class="btn-mini" onclick="plAddOpen('door')">🚪 Porte</button><button class="btn-mini" onclick="plAddOpen('window')">🪟 Fenêtre</button></div>`; }
   else if(s.t==='open'){ const o=st.openings.find(x=>x.id===s.id); if(!o) return; el.innerHTML=`<div class="pl-card"><b>${PLAN_DEF[o.type].lbl}</b><label>Largeur <input class="inp" inputmode="decimal" value="${plM(o.w)}" onchange="plOpenSet('w',this.value)"> m</label><label>Hauteur <input class="inp" inputmode="decimal" value="${plM(o.h)}" onchange="plOpenSet('h',this.value)"> m</label><span class="muted">Faites-la glisser le long du mur.</span><button class="btn-mini danger" onclick="plDelOpen()">Supprimer</button></div>`; }
@@ -3085,8 +3091,7 @@ function plBind(){ const svg=$('#pl-svg'); const ptrs=new Map(); let drag=null, 
   const up=e=>{ ptrs.delete(e.pointerId); if(pinch){ if(ptrs.size<2) pinch=null; drag=null; return; } const d=drag; drag=null; if(!d) return; const st=plS();
     if(d.t==='tap'&&!moved){ const last=PL.draft[PL.draft.length-1]; let [x,y]=plSnapPt(d.p[0],d.p[1],null,10);
       if(last){ if(Math.abs(x-last[0])<=20) x=last[0]; if(Math.abs(y-last[1])<=20) y=last[1]; }   // aide à l'équerre
-      const f=PL.draft[0]; if(f&&PL.draft.length>=3&&Math.hypot(d.p[0]-f[0],d.p[1]-f[1])<=PL.vb.w*.07){ let cl=plClean(PL.draft); if(plIsOrtho(cl,15)){ const o=plOrtho(cl); if(o.length>=4&&plArea(o)>=400) cl=o; } if(cl.length<3||plArea(cl)<400){ PL.draft=[]; $('#pl-msg').innerHTML='<div class="msg err">Forme trop petite : recommencez en posant au moins trois angles.</div>'; return plDraw(true); }
-        plPush(); const room={id:plId(),nom:'Pièce '+(st.rooms.length+1),pts:cl}; st.rooms.push(room); PL.draft=[]; PL.tool='select'; PL.sel={t:'room',id:room.id}; return plDraw(); }
+      const f=PL.draft[0]; if(f&&PL.draft.length>=3&&Math.hypot(d.p[0]-f[0],d.p[1]-f[1])<=PL.vb.w*.07) return plCloseDraft();
       if(f&&PL.draft.length>=1){ if(Math.abs(x-f[0])<=20) x=f[0]; if(Math.abs(y-f[1])<=20) y=f[1]; }
       if(!last||Math.hypot(last[0]-x,last[1]-y)>=20) PL.draft.push([x,y]); return plDraw(); }
     if(d.t==='vx'&&moved){ const room=st.rooms.find(x=>x.id===d.room); if(room){ const cl=plClean(room.pts); if(cl.length!==room.pts.length&&cl.length>=3){ room.pts=cl; st.openings=st.openings.filter(o=>o.room!==room.id||o.wall<cl.length); } } return plDraw(); }
@@ -3504,7 +3509,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-25-1735';
+const BATIX_VERSION='2026-12-25-1745';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();

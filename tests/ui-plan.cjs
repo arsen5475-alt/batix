@@ -49,6 +49,12 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   for (const [x, y] of [[1000, 1000], [1410, 1028], [1385, 1300], [1022, 1275], [1000, 1000]]) await tap(x, y);
   const fr = await p.evaluate(() => { const r = plS().rooms[0]; const ok = plIsOrtho(r.pts, 0.6), n = r.pts.length; plUndo(); plUndo(); plFit(); return { ok, n, back: plS().rooms.length }; });
   assert.equal(fr.ok, true); assert.equal(fr.n, 4); assert.equal(fr.back, 1);
+  // bouton « Fermer la pièce » : 6 angles posés sans retoucher le premier point
+  await p.evaluate(() => { plPush(); plS().rooms = []; plTool('draw'); PL.vb.x = 1900; PL.vb.y = 1900; PL.vb.w = 800; plDraw(); });
+  for (const [x, y] of [[2000, 2000], [2500, 2000], [2500, 2200], [2300, 2200], [2300, 2400], [2000, 2400]]) await tap(x, y);
+  const cb = await p.evaluate(() => { const txt = document.getElementById('pl-sel').textContent, hint = document.getElementById('pl-hint').textContent, dims = [...document.querySelectorAll('#pl-svg text.dim')].map(e => e.textContent);
+    plCloseDraft(); const r = plS().rooms[0]; const o = { txt, hint, dims, area: plArea(r.pts) / 1e4, n: r.pts.length, tool: PL.tool }; plUndo(); plUndo(); plFit(); return o; });
+  assert.ok(/Fermer la pièce/.test(cb.txt) && /6 angles posés/.test(cb.hint)); assert.deepEqual(cb.dims, ['5,00', '2,00', '2,00', '2,00', '3,00']); assert.equal(cb.area, 16); assert.equal(cb.n, 6); assert.equal(cb.tool, 'select');
   // 3) mur : longueur en cm, porte ; annuler / rétablir
   await p.evaluate(() => { PL.sel = { t: 'wall', id: plS().rooms[0].id, wall: 0 }; plDraw(); plWallLen('600'); PL.sel = { t: 'wall', id: plS().rooms[0].id, wall: 0 }; plAddOpen('door'); });
   st = await p.evaluate(() => ({ t: plTotals(), n: plS().openings.length })); assert.equal(st.t.sol, 18); assert.equal(st.n, 1); assert.equal(st.t.plinthes, 19.17);
