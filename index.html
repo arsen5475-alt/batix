@@ -163,6 +163,38 @@ textarea.inp{resize:vertical;min-height:64px}
 .aide-q summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:10px}
 .aide-q summary::-webkit-details-marker{display:none}.aide-q summary::after{content:'+';color:var(--accent);font-size:18px;line-height:1}
 .aide-q[open] summary::after{content:'–'}.aide-q p{margin:8px 0 0;color:var(--muted);font-size:13.5px;line-height:1.5}
+/* ---- Batix Plan ---- */
+.pl{max-width:1040px;margin:0 auto}
+.pl-top{display:flex;gap:10px;align-items:center;margin-bottom:10px}.pl-top .inp{flex:1;min-width:0}
+.pl-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.pl-sp{flex:1}
+.pl-bar .btn-mini.on{background:rgba(255,106,43,.22);border-color:var(--accent);color:#fff}
+.pl-status{font-size:12px;color:var(--muted);margin-left:4px}.pl-status.ok{color:#5fe0a8}.pl-status.local{color:#ffb44d}.pl-status.err{color:#ff7a8a}
+.pl-h{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}.pl-h .inp{width:74px;padding:7px 9px;text-align:right}
+.pl-stage{position:relative;height:min(62vh,560px);border-radius:16px;border:1px solid var(--line);background:#f6f7fb;overflow:hidden;touch-action:none}
+#pl-svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#pl-svg .g1{stroke:#e6e9f2}#pl-svg .g2{stroke:#cfd5e4}
+#pl-svg .rm{fill:rgba(255,106,43,.07);stroke:none;cursor:move}#pl-svg .rm.on{fill:rgba(255,106,43,.16)}
+#pl-svg .wl{stroke:#1c2540;stroke-linecap:square;pointer-events:none}#pl-svg .wl.on{stroke:#ff6a2b}
+#pl-svg .hit{stroke:transparent;cursor:pointer}
+#pl-svg .dim{fill:#5a6478;text-anchor:middle;dominant-baseline:middle;font-family:'Space Grotesk',sans-serif;pointer-events:none}
+#pl-svg .rn{fill:#1c2540;font-weight:700;text-anchor:middle;font-family:'Space Grotesk',sans-serif;pointer-events:none}
+#pl-svg .ra{fill:#ff6a2b;font-weight:600;text-anchor:middle;font-family:'Space Grotesk',sans-serif;pointer-events:none}
+#pl-svg .vx{fill:#fff;stroke:#ff6a2b;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab}
+#pl-svg .op{stroke-linecap:butt;pointer-events:none}#pl-svg .op.door{stroke:#fff;stroke-dasharray:none;outline:none}#pl-svg .op.window{stroke:#4d9bff}
+#pl-svg .op.door{stroke:#f6b26b}#pl-svg .op.on{stroke:#ff3d6e}
+#pl-svg .dr{fill:none;stroke:#ff6a2b;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}#pl-svg .dv{fill:#1c2540}#pl-svg .dv.first{fill:#ff6a2b}
+.pl-zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.pl-zoom button{width:38px;height:38px;border-radius:10px;border:1px solid #cfd5e4;background:#fff;color:#1c2540;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.pl-hint{position:absolute;left:10px;bottom:10px;right:150px;font-size:12.5px;color:#5a6478;pointer-events:none}
+.pl-card{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,106,43,.35);background:var(--surface)}
+.pl-card b{font-family:'Space Grotesk',sans-serif}.pl-card .inp{width:auto;max-width:190px;padding:8px 10px}.pl-card label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.pl-card label .inp{width:82px;text-align:right}
+.pl-card .muted{font-size:12px;flex:1;min-width:140px}.btn-mini.danger{color:#ff7a8a;border-color:rgba(255,122,138,.4)}
+.pl-q{margin-top:14px;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}.pl-q h3{margin:0 0 12px;font:600 16px/1.2 'Space Grotesk',sans-serif}
+.pl-qwrap{overflow-x:auto}.pl-q table{width:100%;border-collapse:collapse;font-size:13.5px;white-space:nowrap}
+.pl-q th{text-align:right;color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;padding:6px 10px}.pl-q th:first-child,.pl-q td:first-child{text-align:left;padding-left:0}
+.pl-q td{text-align:right;padding:9px 10px;border-top:1px solid var(--line)}.pl-q tfoot td{font-weight:700;font-family:'Space Grotesk',sans-serif;border-top:2px solid var(--line)}
+.pl-q .muted{font-size:12px;margin:12px 0 0}
+@media(max-width:820px){ .pl-stage{height:52vh} .pl-top{flex-wrap:wrap}.pl-top .inp{order:3;flex:1 1 100%} .pl-sp{display:none} }
 /* ---- Vitrine ---- */
 #landing{min-height:100vh;color:var(--ink);background:radial-gradient(90% 60% at 80% -10%,rgba(255,106,43,.20),transparent 60%),radial-gradient(70% 50% at 0% 30%,rgba(77,124,255,.12),transparent 60%),var(--bg,#070a16)}
 #landing a{color:inherit;text-decoration:none}
@@ -817,6 +849,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
       <button data-view="agenda">📅 Agenda</button>
       <span class="nav-g">Chantiers</span>
       <button data-view="chantiers">🏗️ Chantiers</button>
+      <button data-view="plans">📐 Plans</button>
       <button data-view="ouvriers">👷 Brigade</button>
       <button data-view="biblio">📚 Bibliothèque</button>
       <span class="nav-g">Finances</span>
@@ -849,6 +882,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
       <div class="plus-grab"></div>
       <div class="plus-grid">
         <button data-pv="chantiers">🏗️<span>Chantiers</span></button>
+        <button data-pv="plans">📐<span>Plans</span></button>
         <button data-pv="clients">👥<span>Clients</span></button>
         <button data-pv="compta">📒<span>Comptabilité</span></button>
         <button data-pv="tresorerie">💶<span>Trésorerie</span></button>
@@ -1218,7 +1252,7 @@ async function enterApp(){
 }
 $('#logout').onclick = ()=>{ clearSession(); location.reload(); };
 document.querySelectorAll('.nav button[data-view], .bottomnav button[data-view]').forEach(b=>b.onclick=()=>go(b.dataset.view));
-const PLUS_VIEWS=['chantiers','clients','compta','tresorerie','biblio','ouvriers','analyse','carte','settings','aide'];
+const PLUS_VIEWS=['chantiers','plans','clients','compta','tresorerie','biblio','ouvriers','analyse','carte','settings','aide'];
 window.openPlus=()=>{ document.querySelectorAll('#plus-sheet [data-pv]').forEach(b=>b.classList.toggle('on',b.dataset.pv===window._curView)); $('#plus-sheet').classList.remove('hidden'); };
 window.closePlus=()=>$('#plus-sheet').classList.add('hidden');
 document.querySelectorAll('#plus-sheet [data-pv]').forEach(b=>b.onclick=()=>{ closePlus(); if(b.dataset.pv==='__pro') openProStudio(); else go(b.dataset.pv); });
@@ -1229,6 +1263,7 @@ function go(v){
   if(v==='accueil') viewAccueil();
   if(v==='dash') viewDash();
   if(v==='chantiers') viewChantiers();
+  if(v==='plans') viewPlans();
   if(v==='agenda') viewAgenda();
   if(v==='compta') viewCompta();
   if(v==='tresorerie') viewTresorerie();
@@ -2849,6 +2884,210 @@ function viewTresorerie(){
 }
 
 /* ---- SETTINGS ---- */
+/* ================= BATIX PLAN — relevé de chantier (module séparé) =================
+   Données (cm) : { v:1, h:250, states:{ actuel:{ rooms:[{id,nom,pts:[[x,y]…]}], openings:[{id,room,wall,type,w,h,pos}], objects:[] } }, active:'actuel' }
+   « objects » et l'état « renove » sont réservés aux étapes V1.2 / V1.3. */
+const PLAN_DEF={ door:{w:83,h:204,lbl:'Porte'}, window:{w:120,h:125,lbl:'Fenêtre'} };
+let PL=null, _plUndo=[], _plList=[];
+const plId=()=>Math.random().toString(36).slice(2,9);
+const plNew=()=>({ id:null, nom:'', client_id:'', data:{ v:1, h:250, states:{ actuel:{ rooms:[], openings:[], objects:[] } }, active:'actuel' }, sel:null, tool:'select', draft:[], vb:{x:-100,y:-100,w:800,h:800}, dirty:false });
+const plS=()=>PL.data.states[PL.data.active];
+const plM=cm=>(cm/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const plNum=v=>{ const n=parseFloat(String(v).replace(',','.').replace(/[^\d.\-]/g,'')); return Number.isFinite(n)?n:null; };
+const plSnap=(v,s=5)=>Math.round(v/s)*s;
+// Longueur saisie -> cm : « 4,2 » ou « 4.20 » = mètres ; « 420 » (30 et plus) = centimètres
+const plLen=v=>{ const n=plNum(v); if(n===null||n<=0) return null; return Math.round(n>=30?n:n*100); };
+// Accroche aux angles des autres pièces (15 cm), sinon à la grille
+function plSnapPt(x,y,skipRoom,grid=5){ let best=null, bd=15; for(const r of plS().rooms){ if(r.id===skipRoom) continue; for(const p of r.pts){ const d=Math.hypot(p[0]-x,p[1]-y); if(d<bd){ bd=d; best=p; } } } return best?[best[0],best[1]]:[plSnap(x,grid),plSnap(y,grid)]; }
+
+/* ---- géométrie pure ---- */
+function plArea(pts){ let a=0; for(let i=0;i<pts.length;i++){ const [x1,y1]=pts[i],[x2,y2]=pts[(i+1)%pts.length]; a+=x1*y2-x2*y1; } return Math.abs(a)/2; }           // cm²
+function plWalls(pts){ return pts.map((p,i)=>{ const q=pts[(i+1)%pts.length]; return {i,a:p,b:q,len:Math.hypot(q[0]-p[0],q[1]-p[1])}; }); }
+function plPerim(pts){ return plWalls(pts).reduce((s,w)=>s+w.len,0); }
+function plCentroid(pts){ let x=0,y=0; pts.forEach(p=>{x+=p[0];y+=p[1];}); return [x/pts.length,y/pts.length]; }
+function plQuant(room,openings,h){
+  const ops=openings.filter(o=>o.room===room.id), doors=ops.filter(o=>o.type==='door'), wins=ops.filter(o=>o.type==='window');
+  const per=plPerim(room.pts), floor=plArea(room.pts);
+  const holes=ops.reduce((s,o)=>s+o.w*Math.min(o.h,h),0);
+  const r2=v=>Math.round(v*100)/100;
+  return { sol:r2(floor/1e4), plafond:r2(floor/1e4), murs:r2(Math.max(0,per*h-holes)/1e4), perimetre:r2(per/100),
+           plinthes:r2(Math.max(0,per-doors.reduce((s,o)=>s+o.w,0))/100), portes:doors.length, fenetres:wins.length };
+}
+function plTotals(){ const st=plS(), t={sol:0,plafond:0,murs:0,perimetre:0,plinthes:0,portes:0,fenetres:0};
+  st.rooms.forEach(r=>{ const q=plQuant(r,st.openings,PL.data.h); for(const k in t) t[k]+=q[k]; });
+  for(const k in t) t[k]=Math.round(t[k]*100)/100; return t; }
+// Change la longueur d'un mur : son extrémité et le sommet suivant glissent le long du mur (reste d'équerre pour une pièce à angles droits)
+function plSetWallLen(room,i,len){ const n=room.pts.length, a=room.pts[i], b=room.pts[(i+1)%n]; const L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(!L||len<10) return false;
+  const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, d=len-L; const j1=(i+1)%n, j2=(i+2)%n;
+  room.pts[j1]=[Math.round(b[0]+ux*d),Math.round(b[1]+uy*d)]; if(n>3&&j2!==i) room.pts[j2]=[Math.round(room.pts[j2][0]+ux*d),Math.round(room.pts[j2][1]+uy*d)]; return true; }
+
+/* ---- historique ---- */
+let _plRedo=[], _plT1=null, _plT2=null;
+function plPush(){ _plUndo.push(JSON.stringify(PL.data)); if(_plUndo.length>40) _plUndo.shift(); _plRedo=[]; plTouch(); }
+window.plUndo=()=>{ if(PL.tool==='draw'&&PL.draft.length){ PL.draft.pop(); return plDraw(); } const s=_plUndo.pop(); if(!s) return; _plRedo.push(JSON.stringify(PL.data)); PL.data=JSON.parse(s); PL.sel=null; PL.draft=[]; plTouch(); plDraw(); };
+window.plRedo=()=>{ const s=_plRedo.pop(); if(!s) return; _plUndo.push(JSON.stringify(PL.data)); PL.data=JSON.parse(s); PL.sel=null; plTouch(); plDraw(); };
+
+/* ---- sauvegarde automatique : d'abord sur l'appareil (fonctionne sans réseau), puis sur le serveur ---- */
+const plLKey=()=>'batix_plans_local_'+((S.company&&S.company.id)||'x');
+function plLocalAll(){ try{ return JSON.parse(localStorage.getItem(plLKey())||'{}')||{}; }catch(e){ return {}; } }
+function plLocalPut(k,v){ try{ const a=plLocalAll(); if(v) a[k]=v; else delete a[k]; localStorage.setItem(plLKey(),JSON.stringify(a)); return true; }catch(e){ return false; } }
+function plTouch(){ if(!PL) return; PL.dirty=true; if(!PL.lid) PL.lid=PL.id||('local-'+plId()); plStatus('…');
+  clearTimeout(_plT1); _plT1=setTimeout(()=>{ if(!PL||!plS().rooms.length) return; plLocalPut(PL.lid,{id:PL.id,nom:PL.nom,client_id:PL.client_id,data:PL.data,updated_at:new Date().toISOString()}); plStatus('local'); },400);
+  clearTimeout(_plT2); _plT2=setTimeout(()=>{ if(PL&&PL.dirty&&plS().rooms.length) plSave(true); },4000); }
+function plStatus(st){ const el=$('#pl-status'); if(!el) return; el.className='pl-status '+st; el.textContent=st==='ok'?'✓ Enregistré':st==='local'?(navigator.onLine===false?'💾 Enregistré sur cet appareil (hors ligne)':'💾 Enregistré sur cet appareil'):st==='err'?'⚠️ Non envoyé — conservé sur cet appareil':'Modification…'; }
+async function plSyncLocal(){ if(navigator.onLine===false||!S.token) return; const a=plLocalAll(); for(const k of Object.keys(a)){ if(PL&&PL.lid===k) continue; const d=a[k]; if(!d||!d.data) { plLocalPut(k,null); continue; }
+    try{ const body={nom:(d.nom||'').trim()||'Plan sans titre',client_id:d.client_id||null,data:d.data,updated_at:d.updated_at};
+      if(d.id) await db('plans',{method:'PATCH',query:`?id=eq.${d.id}`,body}); else await db('plans',{method:'POST',body:{...body,company_id:S.company.id}}); plLocalPut(k,null); }catch(e){ return; } } }
+window.addEventListener('online',()=>{ plSyncLocal().then(()=>{ if(PL&&PL.dirty) plSave(true); }); });
+
+/* ---- liste ---- */
+async function viewPlans(){
+  $('#view').innerHTML=`<div class="ent"><div class="ent-hero" style="grid-template-columns:auto 1fr auto"><div class="ent-logo"><span>📐</span></div>
+    <div class="ent-id"><h2>Plans de chantier</h2><div class="ent-sub">Dessinez les pièces sur place : Batix calcule sols, murs, plafonds et plinthes.</div></div>
+    <button class="btn" onclick="plOpen()">＋ Nouveau plan</button></div><div id="pl-list"><p class="muted">Chargement…</p></div></div>`;
+  PL=null; let off=false; await plSyncLocal();
+  try{ _plList=await db('plans',{query:'?select=id,nom,client_id,updated_at,data&order=updated_at.desc'})||[]; }
+  catch(e){ off=true; _plList=[]; }
+  const loc=plLocalAll(); Object.keys(loc).forEach(k=>{ const d=loc[k]; if(!d||!d.data) return; const i=_plList.findIndex(x=>x.id&&x.id===d.id); const row={id:d.id||k,lid:k,nom:d.nom,client_id:d.client_id,data:d.data,updated_at:d.updated_at,_local:true}; if(i>=0) _plList[i]=row; else _plList.unshift(row); });
+  if(off&&!_plList.length){ $('#pl-list').innerHTML=`<div class="msg err">Impossible de charger vos plans (pas de réseau ?). Vous pouvez quand même créer un plan : il sera gardé sur cet appareil.</div>`; return; }
+  $('#pl-list').innerHTML=_plList.length?`<div class="ent-grid">${_plList.map(p=>{ const st=(p.data&&p.data.states&&p.data.states[p.data.active||'actuel'])||{rooms:[]}; const cl=(S.clients||[]).find(c=>c.id===p.client_id);
+      const sol=st.rooms.reduce((s,r)=>s+plArea(r.pts)/1e4,0);
+      return `<section class="ent-card" style="cursor:pointer" onclick="plOpen('${p.id}')"><header class="ent-h" style="margin:0"><span class="ent-ic">📐</span><div><h3>${esc(p.nom||'Plan sans titre')}</h3>${p._local?'<p style="color:#ffb44d">💾 Sur cet appareil — pas encore envoyé</p>':''}<p>${cl?esc(cl.nom)+' · ':''}${st.rooms.length} pièce${st.rooms.length>1?'s':''} · ${sol.toLocaleString('fr-FR',{maximumFractionDigits:1})} m² au sol</p></div></header></section>`; }).join('')}</div>`
+    :`<div class="ent-card" style="text-align:center;padding:34px 20px"><div style="font-size:34px">📐</div><h3 style="margin:10px 0 6px">Aucun plan pour l'instant</h3><p class="muted" style="margin:0 0 16px">Créez votre premier relevé : une pièce, ses dimensions, ses portes et fenêtres.</p><button class="btn" onclick="plOpen()">＋ Nouveau plan</button></div>`;
+}
+window.plOpen=id=>{ PL=plNew(); _plUndo=[]; _plRedo=[]; const p=id&&_plList.find(x=>x.id===id);
+  if(p){ PL.id=p._local&&String(p.id).startsWith('local-')?null:p.id; PL.lid=p.lid||p.id; PL.dirty=!!p._local; PL.nom=p.nom||''; PL.client_id=p.client_id||''; const d=JSON.parse(JSON.stringify(p.data||{})); if(d.states&&d.states.actuel){ d.h=d.h||250; d.active=d.active||'actuel'; PL.data=d; } }
+  plEditor(); if(plS().rooms.length) plFit(); };
+
+/* ---- éditeur ---- */
+function plEditor(){
+  $('#view').innerHTML=`<div class="pl">
+    <div class="pl-top"><button class="btn ghost sm" onclick="plBack()">← Plans</button>
+      <input class="inp" id="pl-nom" placeholder="Nom du plan (ex : Appartement Dupont)" value="${esc(PL.nom)}" oninput="PL.nom=this.value;plTouch()">
+      <button class="btn sm" id="pl-save" onclick="plSave()">Enregistrer</button></div>
+    <div class="pl-bar">
+      <button class="btn-mini" onclick="plAddRect()">▭ Pièce rectangulaire</button>
+      <button class="btn-mini" id="pl-tool-draw" onclick="plTool('draw')">✏️ Dessiner une pièce</button>
+      <button class="btn-mini" onclick="plUndo()" title="Annuler">↶</button><button class="btn-mini" onclick="plRedo()" title="Rétablir">↷</button><span class="pl-status" id="pl-status"></span>
+      <span class="pl-sp"></span>
+      <label class="pl-h">Hauteur sous plafond <input class="inp" id="pl-h" inputmode="decimal" value="${plM(PL.data.h)}" onchange="plSetH(this.value)"> m</label>
+    </div>
+    <div class="pl-stage"><svg id="pl-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="pl-zoom"><button onclick="plZoom(.8)">＋</button><button onclick="plZoom(1.25)">－</button><button onclick="plFit()" title="Recentrer">⤢</button></div>
+      <div class="pl-hint" id="pl-hint"></div></div>
+    <div id="pl-sel"></div><div id="pl-msg"></div>
+    <div id="pl-quant"></div></div>`;
+  plBind(); plDraw();
+}
+window.plBack=async()=>{ clearTimeout(_plT1); clearTimeout(_plT2); if(PL&&PL.dirty&&plS().rooms.length){ plLocalPut(PL.lid||(PL.lid=PL.id||('local-'+plId())),{id:PL.id,nom:PL.nom,client_id:PL.client_id,data:PL.data,updated_at:new Date().toISOString()}); await plSave(true); } go('plans'); };
+window.plTool=t=>{ PL.tool=PL.tool===t?'select':t; PL.draft=[]; PL.sel=null; plDraw(); };
+window.plSetH=v=>{ const n=plLen(v); if(n===null||n<100||n>800){ $('#pl-h').value=plM(PL.data.h); return; } plPush(); PL.data.h=n; $('#pl-h').value=plM(PL.data.h); plDraw(); };
+window.plZoom=f=>{ const v=PL.vb, cx=v.x+v.w/2, cy=v.y+v.h/2; v.w=Math.min(6000,Math.max(150,v.w*f)); v.h=v.w*(v.h0||1); v.x=cx-v.w/2; v.y=cy-v.h/2; plDraw(); };
+window.plFit=()=>{ const pts=plS().rooms.flatMap(r=>r.pts); const v=PL.vb; const ratio=v.h0||1; if(!pts.length){ v.w=800; v.h=800*ratio; v.x=-100; v.y=-100; return plDraw(); }
+  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]); const minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
+  const w=Math.max((maxx-minx)*1.35,(maxy-miny)*1.35/ratio,300); v.w=w; v.h=w*ratio; v.x=(minx+maxx)/2-v.w/2; v.y=(miny+maxy)/2-v.h/2; plDraw(); };
+window.plAddRect=()=>{ const w=plLen(prompt('Longueur de la pièce — en mètres (4,20) ou en centimètres (420)','4,00')); if(w===null) return; const h=plLen(prompt('Largeur de la pièce — en mètres (3,10) ou en centimètres (310)','3,00')); if(h===null) return;
+  if(w<30||h<30||w>6000||h>6000){ alert('Dimensions entre 0,30 m et 60 m.'); return; }
+  plPush(); const st=plS(); const ox=st.rooms.length?Math.max(...st.rooms.flatMap(r=>r.pts.map(p=>p[0])))+50:0;
+  const r={id:plId(),nom:'Pièce '+(st.rooms.length+1),pts:[[ox,0],[ox+w,0],[ox+w,h],[ox,h]]}; st.rooms.push(r); PL.sel={t:'room',id:r.id}; PL.tool='select'; plFit(); };
+window.plRename=v=>{ const r=plS().rooms.find(x=>x.id===PL.sel.id); if(r){ r.nom=v; plTouch(); plDraw(true); } };
+window.plDelRoom=()=>{ const st=plS(); if(!confirm('Supprimer cette pièce ?')) return; plPush(); st.openings=st.openings.filter(o=>o.room!==PL.sel.id); st.rooms=st.rooms.filter(r=>r.id!==PL.sel.id); PL.sel=null; plDraw(); };
+window.plWallLen=v=>{ const n=plLen(v), s=PL.sel, r=plS().rooms.find(x=>x.id===s.id); if(n===null||!r) return plDraw(); plPush(); if(!plSetWallLen(r,s.wall,n)) _plUndo.pop(); plDraw(); };
+window.plAddOpen=type=>{ const s=PL.sel, st=plS(), r=st.rooms.find(x=>x.id===s.id); if(!r) return; const w=plWalls(r.pts)[s.wall], d=PLAN_DEF[type];
+  if(w.len<d.w+10){ $('#pl-msg').innerHTML=`<div class="msg err">Ce mur est trop court pour une ${d.lbl.toLowerCase()} de ${plM(d.w)} m.</div>`; return; }
+  plPush(); const o={id:plId(),room:r.id,wall:s.wall,type,w:d.w,h:d.h,pos:Math.round((w.len-d.w)/2)}; st.openings.push(o); PL.sel={t:'open',id:o.id}; plDraw(); };
+window.plOpenSet=(k,v)=>{ const o=plS().openings.find(x=>x.id===PL.sel.id), n=plLen(v); if(!o||n===null) return plDraw(); const r=plS().rooms.find(x=>x.id===o.room), w=plWalls(r.pts)[o.wall];
+  plPush(); if(k==='w'){ o.w=Math.min(n,Math.floor(w.len)); o.pos=Math.max(0,Math.min(o.pos,w.len-o.w)); } else o.h=n; plDraw(); };
+window.plDelOpen=()=>{ plPush(); const st=plS(); st.openings=st.openings.filter(o=>o.id!==PL.sel.id); PL.sel=null; plDraw(); };
+
+/* ---- rendu ---- */
+function plDraw(keepSel){
+  const svg=$('#pl-svg'); if(!svg||!PL) return; const v=PL.vb, st=plS(), k=v.w/100;   // k : taille d'un « pour-cent d'écran » en cm
+  const stage=svg.parentElement; if(stage.clientWidth){ v.h0=stage.clientHeight/stage.clientWidth; v.h=v.w*v.h0; }
+  svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);
+  let g=''; const g10=v.w<1400, x0=Math.floor(v.x/100)*100, y0=Math.floor(v.y/100)*100;
+  if(g10){ for(let x=Math.floor(v.x/10)*10;x<v.x+v.w;x+=10) g+=`<line x1="${x}" y1="${v.y}" x2="${x}" y2="${v.y+v.h}" class="g1"/>`; for(let y=Math.floor(v.y/10)*10;y<v.y+v.h;y+=10) g+=`<line x1="${v.x}" y1="${y}" x2="${v.x+v.w}" y2="${y}" class="g1"/>`; }
+  for(let x=x0;x<v.x+v.w;x+=100) g+=`<line x1="${x}" y1="${v.y}" x2="${x}" y2="${v.y+v.h}" class="g2"/>`; for(let y=y0;y<v.y+v.h;y+=100) g+=`<line x1="${v.x}" y1="${y}" x2="${v.x+v.w}" y2="${y}" class="g2"/>`;
+  let h=`<g style="stroke-width:${k*.12}">${g}</g>`;
+  st.rooms.forEach(r=>{ const sel=PL.sel&&PL.sel.id===r.id&&PL.sel.t!=='open'; const c=plCentroid(r.pts), q=plQuant(r,st.openings,PL.data.h);
+    h+=`<polygon points="${r.pts.map(p=>p.join(',')).join(' ')}" class="rm${sel?' on':''}" data-room="${r.id}" style="stroke-width:${k*1.1}"/>`;
+    plWalls(r.pts).forEach(w=>{ const on=PL.sel&&PL.sel.t==='wall'&&PL.sel.id===r.id&&PL.sel.wall===w.i; const mx=(w.a[0]+w.b[0])/2,my=(w.a[1]+w.b[1])/2; const nx=-(w.b[1]-w.a[1])/w.len, ny=(w.b[0]-w.a[0])/w.len; const out=((mx+nx*10-c[0])**2+(my+ny*10-c[1])**2)>((mx-c[0])**2+(my-c[1])**2)?1:-1;
+      h+=`<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="wl${on?' on':''}" style="stroke-width:${k*(on?2:1.1)}"/><line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="hit" data-room="${r.id}" data-wall="${w.i}" style="stroke-width:${k*7}"/>`;
+      h+=`<text x="${mx+nx*out*k*4.2}" y="${my+ny*out*k*4.2}" class="dim" style="font-size:${k*3.5}px">${plM(w.len)}</text>`; });
+    h+=`<text x="${c[0]}" y="${c[1]-k*1.2}" class="rn" style="font-size:${k*4.2}px">${esc(r.nom)}</text><text x="${c[0]}" y="${c[1]+k*3.8}" class="ra" style="font-size:${k*3.6}px">${q.sol.toLocaleString('fr-FR')} m²</text>`;
+    if(sel&&PL.sel.t==='room') r.pts.forEach((p,i)=>{ h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${k*1.8}" class="vx" data-room="${r.id}" data-vx="${i}"/>`; }); });
+  st.openings.forEach(o=>{ const r=st.rooms.find(x=>x.id===o.room); if(!r) return; const w=plWalls(r.pts)[o.wall]; if(!w) return; const ux=(w.b[0]-w.a[0])/w.len, uy=(w.b[1]-w.a[1])/w.len;
+    const x1=w.a[0]+ux*o.pos, y1=w.a[1]+uy*o.pos, x2=x1+ux*o.w, y2=y1+uy*o.w, on=PL.sel&&PL.sel.t==='open'&&PL.sel.id===o.id;
+    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="op ${o.type}${on?' on':''}" style="stroke-width:${k*(o.type==='door'?2.2:1.6)}"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hit" data-open="${o.id}" style="stroke-width:${k*8}"/>`; });
+  if(PL.tool==='draw'&&PL.draft.length){ h+=`<polyline points="${PL.draft.map(p=>p.join(',')).join(' ')}" class="dr" style="stroke-width:${k}"/>`; PL.draft.forEach((p,i)=>{ h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${k*(i?1.3:2.2)}" class="dv${i?'':' first'}"/>`; }); }
+  svg.innerHTML=h;
+  const tb=$('#pl-tool-draw'); if(tb) tb.classList.toggle('on',PL.tool==='draw');
+  $('#pl-hint').textContent=PL.tool==='draw'?(PL.draft.length<3?'Touchez la grille pour poser les angles de la pièce.':'Touchez le premier point (orange) pour fermer la pièce.'):(st.rooms.length?'':'Ajoutez une pièce pour commencer.');
+  if(!keepSel) plSelPanel(); plQuantPanel();
+}
+function plSelPanel(){ const el=$('#pl-sel'); if(!el) return; const s=PL.sel, st=plS(); $('#pl-msg').innerHTML=''; if(!s){ el.innerHTML=''; return; }
+  if(s.t==='room'){ const r=st.rooms.find(x=>x.id===s.id); if(!r) return; el.innerHTML=`<div class="pl-card"><b>Pièce</b><input class="inp" value="${esc(r.nom)}" oninput="plRename(this.value)" placeholder="Nom de la pièce"><span class="muted">Touchez un mur pour changer sa longueur ou y poser une porte.</span><button class="btn-mini danger" onclick="plDelRoom()">Supprimer</button></div>`; }
+  else if(s.t==='wall'){ const r=st.rooms.find(x=>x.id===s.id), w=r&&plWalls(r.pts)[s.wall]; if(!w) return; el.innerHTML=`<div class="pl-card"><b>Mur</b><label>Longueur <input class="inp" inputmode="decimal" value="${plM(w.len)}" onchange="plWallLen(this.value)" onfocus="this.select()"> m</label><span class="muted" style="flex:0 1 auto">4,20 ou 420</span><button class="btn-mini" onclick="plAddOpen('door')">🚪 Porte</button><button class="btn-mini" onclick="plAddOpen('window')">🪟 Fenêtre</button></div>`; }
+  else if(s.t==='open'){ const o=st.openings.find(x=>x.id===s.id); if(!o) return; el.innerHTML=`<div class="pl-card"><b>${PLAN_DEF[o.type].lbl}</b><label>Largeur <input class="inp" inputmode="decimal" value="${plM(o.w)}" onchange="plOpenSet('w',this.value)"> m</label><label>Hauteur <input class="inp" inputmode="decimal" value="${plM(o.h)}" onchange="plOpenSet('h',this.value)"> m</label><span class="muted">Faites-la glisser le long du mur.</span><button class="btn-mini danger" onclick="plDelOpen()">Supprimer</button></div>`; }
+}
+function plQuantPanel(){ const el=$('#pl-quant'); if(!el) return; const st=plS(); if(!st.rooms.length){ el.innerHTML=''; return; } const f=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}); const t=plTotals();
+  el.innerHTML=`<div class="pl-q"><h3>Quantités calculées</h3><div class="pl-qwrap"><table><thead><tr><th>Pièce</th><th>Sol</th><th>Plafond</th><th>Murs</th><th>Plinthes</th><th>Portes</th><th>Fenêtres</th></tr></thead><tbody>
+    ${st.rooms.map(r=>{ const q=plQuant(r,st.openings,PL.data.h); return `<tr><td>${esc(r.nom)}</td><td>${f(q.sol)} m²</td><td>${f(q.plafond)} m²</td><td>${f(q.murs)} m²</td><td>${f(q.plinthes)} ml</td><td>${q.portes}</td><td>${q.fenetres}</td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td>Total</td><td>${f(t.sol)} m²</td><td>${f(t.plafond)} m²</td><td>${f(t.murs)} m²</td><td>${f(t.plinthes)} ml</td><td>${t.portes}</td><td>${t.fenetres}</td></tr></tfoot></table></div>
+    <p class="muted">Murs : périmètre × hauteur (${plM(PL.data.h)} m), portes et fenêtres déduites. Plinthes : périmètre moins la largeur des portes.</p></div>`; }
+
+/* ---- interactions (souris et tactile) ---- */
+function plBind(){ const svg=$('#pl-svg'); const ptrs=new Map(); let drag=null, pinch=null, moved=false;
+  const pt=e=>{ const r=svg.getBoundingClientRect(), v=PL.vb; return [v.x+(e.clientX-r.left)/r.width*v.w, v.y+(e.clientY-r.top)/r.height*v.h]; };
+  svg.addEventListener('pointerdown',e=>{ svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,e); moved=false;
+    if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),w:PL.vb.w}; drag=null; return; }
+    const p=pt(e), d=e.target.dataset||{}, st=plS();
+    if(PL.tool==='draw'){ drag={t:'tap',p}; return; }
+    if(d.vx!==undefined){ drag={t:'vx',room:d.room,i:+d.vx,snap:false}; }
+    else if(d.open){ PL.sel={t:'open',id:d.open}; drag={t:'open',id:d.open,snap:false}; plDraw(); }
+    else if(d.wall!==undefined){ drag={t:'wallOrRoom',room:d.room,wall:+d.wall,p,snap:false}; }
+    else if(d.room){ drag={t:'room',room:d.room,p,orig:JSON.stringify(st.rooms.find(r=>r.id===d.room).pts),snap:false}; }
+    else drag={t:'pan',cx:e.clientX,cy:e.clientY,x:PL.vb.x,y:PL.vb.y};
+  });
+  svg.addEventListener('pointermove',e=>{ if(!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId,e);
+    if(pinch&&ptrs.size===2){ const [a,b]=[...ptrs.values()]; const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1; const v=PL.vb, cx=v.x+v.w/2, cy=v.y+v.h/2; v.w=Math.min(6000,Math.max(150,pinch.w*pinch.d/d)); v.h=v.w*(v.h0||1); v.x=cx-v.w/2; v.y=cy-v.h/2; return plDraw(true); }
+    if(!drag) return; const p=pt(e), st=plS(), r=svg.getBoundingClientRect();
+    if(drag.t==='pan'){ const dx=e.clientX-drag.cx, dy=e.clientY-drag.cy; if(Math.abs(dx)+Math.abs(dy)>4) moved=true; PL.vb.x=drag.x-dx/r.width*PL.vb.w; PL.vb.y=drag.y-dy/r.height*PL.vb.h; return plDraw(true); }
+    if(drag.t==='tap'){ if(Math.hypot(p[0]-drag.p[0],p[1]-drag.p[1])>PL.vb.w*.03) moved=true; return; }
+    if(drag.t==='wallOrRoom'){ if(Math.hypot(p[0]-drag.p[0],p[1]-drag.p[1])<PL.vb.w*.025) return; drag={t:'room',room:drag.room,p:drag.p,orig:JSON.stringify(st.rooms.find(x=>x.id===drag.room).pts),snap:false}; }
+    moved=true; if(!drag.snap){ plPush(); drag.snap=true; }
+    if(drag.t==='vx'){ const room=st.rooms.find(x=>x.id===drag.room); room.pts[drag.i]=plSnapPt(p[0],p[1],room.id); }
+    else if(drag.t==='room'){ const room=st.rooms.find(x=>x.id===drag.room), o=JSON.parse(drag.orig), dx=plSnap(p[0]-drag.p[0]), dy=plSnap(p[1]-drag.p[1]); room.pts=o.map(q=>[q[0]+dx,q[1]+dy]); PL.sel={t:'room',id:room.id}; }
+    else if(drag.t==='open'){ const o=st.openings.find(x=>x.id===drag.id), room=st.rooms.find(x=>x.id===o.room), w=plWalls(room.pts)[o.wall]; const ux=(w.b[0]-w.a[0])/w.len, uy=(w.b[1]-w.a[1])/w.len; const t=(p[0]-w.a[0])*ux+(p[1]-w.a[1])*uy-o.w/2; o.pos=Math.max(0,Math.min(plSnap(t),Math.floor(w.len-o.w))); }
+    plDraw(true);
+  });
+  const up=e=>{ ptrs.delete(e.pointerId); if(pinch){ if(ptrs.size<2) pinch=null; drag=null; return; } const d=drag; drag=null; if(!d) return; const st=plS();
+    if(d.t==='tap'&&!moved){ const last=PL.draft[PL.draft.length-1]; let [x,y]=plSnapPt(d.p[0],d.p[1],null,10);
+      if(last){ if(Math.abs(x-last[0])<=20) x=last[0]; if(Math.abs(y-last[1])<=20) y=last[1]; }   // aide à l'équerre
+      const f=PL.draft[0]; if(f&&PL.draft.length>=3&&Math.hypot(d.p[0]-f[0],d.p[1]-f[1])<=PL.vb.w*.05){ plPush(); const room={id:plId(),nom:'Pièce '+(st.rooms.length+1),pts:PL.draft.slice()}; st.rooms.push(room); PL.draft=[]; PL.tool='select'; PL.sel={t:'room',id:room.id}; return plDraw(); }
+      if(f&&PL.draft.length>=1){ if(Math.abs(x-f[0])<=20) x=f[0]; if(Math.abs(y-f[1])<=20) y=f[1]; }
+      if(!last||last[0]!==x||last[1]!==y) PL.draft.push([x,y]); return plDraw(); }
+    if(d.t==='wallOrRoom'){ PL.sel={t:'wall',id:d.room,wall:d.wall}; return plDraw(); }
+    if(d.t==='room'&&!moved){ PL.sel={t:'room',id:d.room}; return plDraw(); }
+    if(d.t==='pan'&&!moved&&PL.tool==='select'){ PL.sel=null; return plDraw(); }
+    plDraw();
+  };
+  svg.addEventListener('pointerup',up); svg.addEventListener('pointercancel',up);
+  svg.addEventListener('wheel',e=>{ e.preventDefault(); plZoom(e.deltaY>0?1.12:.89); },{passive:false});
+}
+
+/* ---- enregistrement ---- */
+let _plSaving=false;
+window.plSave=async(auto)=>{ const btn=$('#pl-save'), msg=$('#pl-msg'); if(!PL||_plSaving) return; if(!plS().rooms.length){ if(!auto&&msg) msg.innerHTML='<div class="msg err">Ajoutez au moins une pièce avant d\'enregistrer.</div>'; return; }
+  const me=PL; if(!me.lid) me.lid=me.id||('local-'+plId()); const snap=JSON.stringify(me.data);
+  plLocalPut(me.lid,{id:me.id,nom:me.nom,client_id:me.client_id,data:me.data,updated_at:new Date().toISOString()});
+  if(navigator.onLine===false){ plStatus('local'); return; }
+  _plSaving=true; if(btn&&!auto){ btn.disabled=true; btn.textContent='Enregistrement…'; } const body={nom:(me.nom||'').trim()||'Plan sans titre',client_id:me.client_id||null,data:JSON.parse(snap),updated_at:new Date().toISOString()};
+  try{ if(me.id) await db('plans',{method:'PATCH',query:`?id=eq.${me.id}`,body}); else { const r=await db('plans',{method:'POST',prefer:'return=representation',body:{...body,company_id:S.company.id}}); if(r&&r[0]) me.id=r[0].id; }
+    if(JSON.stringify(me.data)===snap){ me.dirty=false; plLocalPut(me.lid,null); me.lid=me.id; if(PL===me) plStatus('ok'); } }
+  catch(e){ if(PL===me) plStatus('err'); if(!auto&&msg) msg.innerHTML=`<div class="msg err">Envoi impossible pour l'instant. Votre plan est conservé sur cet appareil et sera envoyé au retour du réseau.</div>`; }
+  _plSaving=false; if(btn){ btn.disabled=false; btn.textContent='Enregistrer'; } };
+
 const SUPPORT_MAIL='contact@fixar-pro.fr';
 function aideMail(sujet,corps){ const c=S.company||{}; const info=`\n\n—\nEntreprise : ${c.nom||''}\nCompte : ${S.user&&S.user.email||''}\nVersion Batix : ${BATIX_VERSION}\nAppareil : ${navigator.userAgent}`;
   return `mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent('[Batix] '+sujet)}&body=${encodeURIComponent((corps||'')+info)}`; }
@@ -3242,7 +3481,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-23-2225';
+const BATIX_VERSION='2026-12-25-1730';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
