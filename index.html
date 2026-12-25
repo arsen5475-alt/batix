@@ -177,7 +177,7 @@ textarea.inp{resize:vertical;min-height:64px}
 #pl-svg .rm{fill:rgba(255,106,43,.07);stroke:none;cursor:move}#pl-svg .rm.on{fill:rgba(255,106,43,.16)}
 #pl-svg .wl{stroke:#1c2540;stroke-linecap:square;pointer-events:none}#pl-svg .wl.on{stroke:#ff6a2b}
 #pl-svg .hit{stroke:transparent;cursor:pointer}
-#pl-svg .dim{paint-order:stroke;stroke:#f6f7fb;stroke-width:.4em;stroke-linejoin:round;fill:#3d4660;font-weight:600;text-anchor:middle;dominant-baseline:middle;font-family:'Space Grotesk',sans-serif;pointer-events:none}
+#pl-svg .dim{paint-order:stroke;stroke:#fbeee9;stroke-width:.4em;stroke-linejoin:round;fill:#3d4660;font-weight:600;text-anchor:middle;dominant-baseline:middle;font-family:'Space Grotesk',sans-serif;pointer-events:none}
 #pl-svg .rn{fill:#1c2540;font-weight:700;text-anchor:middle;font-family:'Space Grotesk',sans-serif;pointer-events:none}
 #pl-svg .ra{fill:#ff6a2b;font-weight:600;text-anchor:middle;font-family:'Space Grotesk',sans-serif;pointer-events:none}
 #pl-svg .vx{fill:#fff;stroke:#ff6a2b;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab}
@@ -2923,6 +2923,14 @@ function plClean(pts){ let p=pts.map(q=>[q[0],q[1]]), ch=true;
       const dup=Math.hypot(b[0]-a[0],b[1]-a[1])<1, cross=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
       if(dup||Math.abs(cross)<1e-6){ p.splice(i,1); ch=true; i--; } } }
   return p; }
+// Angles droits : une pièce est « d'équerre » si chaque mur est horizontal ou vertical (à tol degrés près)
+function plIsOrtho(pts,tol=15){ return pts.length>=4 && plWalls(pts).every(w=>{ if(w.len<1) return true; const a=Math.abs(Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI)%90; return Math.min(a,90-a)<=tol; }); }
+// Redresse une pièce presque d'équerre : chaque mur devient exactement horizontal ou vertical
+function plOrtho(pts){ const p=pts.map(q=>[q[0],q[1]]), n=p.length; const hor=i=>{ const a=pts[i], b=pts[(i+1)%n]; return Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]); };
+  for(let i=0;i<n-1;i++){ if(hor(i)) p[i+1][1]=p[i][1]; else p[i+1][0]=p[i][0]; }
+  if(hor(n-1)) p[n-1][1]=p[0][1]; else p[n-1][0]=p[0][0];   // le dernier mur se referme droit sur le premier point
+  if(hor(n-2)) p[n-1][1]=p[n-2][1]; else p[n-1][0]=p[n-2][0];
+  return plClean(p); }
 // Change la longueur d'un mur : son extrémité et le sommet suivant glissent le long du mur (reste d'équerre pour une pièce à angles droits)
 function plSetWallLen(room,i,len){ const n=room.pts.length, a=room.pts[i], b=room.pts[(i+1)%n]; const L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(!L||len<10) return false;
   const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, d=len-L; const j1=(i+1)%n, j2=(i+2)%n;
@@ -2999,6 +3007,7 @@ window.plAddRect=()=>{ const w=plLen(prompt('Longueur de la pièce — en mètre
   plPush(); const st=plS(); const ox=st.rooms.length?Math.max(...st.rooms.flatMap(r=>r.pts.map(p=>p[0])))+50:0;
   const r={id:plId(),nom:'Pièce '+(st.rooms.length+1),pts:[[ox,0],[ox+w,0],[ox+w,h],[ox,h]]}; st.rooms.push(r); PL.sel={t:'room',id:r.id}; PL.tool='select'; plFit(); };
 window.plRename=v=>{ const r=plS().rooms.find(x=>x.id===PL.sel.id); if(r){ r.nom=v; plTouch(); plDraw(true); } };
+window.plSquare=()=>{ const st=plS(), r=st.rooms.find(x=>x.id===PL.sel.id); if(!r) return; const o=plOrtho(r.pts); if(o.length<4||plArea(o)<400) return; plPush(); if(o.length!==r.pts.length) st.openings=st.openings.filter(x=>x.room!==r.id); r.pts=o; plDraw(); };
 window.plDelRoom=()=>{ const st=plS(); if(!confirm('Supprimer cette pièce ?')) return; plPush(); st.openings=st.openings.filter(o=>o.room!==PL.sel.id); st.rooms=st.rooms.filter(r=>r.id!==PL.sel.id); PL.sel=null; plDraw(); };
 window.plWallLen=v=>{ const n=plLen(v), s=PL.sel, r=plS().rooms.find(x=>x.id===s.id); if(n===null||!r) return plDraw(); plPush(); if(!plSetWallLen(r,s.wall,n)) _plUndo.pop(); plDraw(); };
 window.plAddOpen=type=>{ const s=PL.sel, st=plS(), r=st.rooms.find(x=>x.id===s.id); if(!r) return; const w=plWalls(r.pts)[s.wall], d=PLAN_DEF[type];
@@ -3021,7 +3030,7 @@ function plDraw(keepSel){
     h+=`<polygon points="${r.pts.map(p=>p.join(',')).join(' ')}" class="rm${sel?' on':''}" data-room="${r.id}" style="stroke-width:${k*1.1}"/>`;
     plWalls(r.pts).forEach(w=>{ const on=PL.sel&&PL.sel.t==='wall'&&PL.sel.id===r.id&&PL.sel.wall===w.i; const mx=(w.a[0]+w.b[0])/2,my=(w.a[1]+w.b[1])/2; const nx=-(w.b[1]-w.a[1])/w.len, ny=(w.b[0]-w.a[0])/w.len; const out=((mx+nx*10-c[0])**2+(my+ny*10-c[1])**2)>((mx-c[0])**2+(my-c[1])**2)?1:-1;
       h+=`<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="wl${on?' on':''}" style="stroke-width:${k*(on?2:1.1)}"/><line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="hit" data-room="${r.id}" data-wall="${w.i}" style="stroke-width:${k*7}"/>`;
-      h+=`<text x="${mx+nx*out*k*(3.2+4.2*Math.abs(nx))}" y="${my+ny*out*k*3.6}" class="dim" style="font-size:${k*3.5}px">${plM(w.len)}</text>`; });
+      h+=`<text x="${mx-nx*out*k*(2.6+3.4*Math.abs(nx))}" y="${my-ny*out*k*3.3}" class="dim" style="font-size:${k*3.5}px">${plM(w.len)}</text>`; });
     h+=`<text x="${c[0]}" y="${c[1]-k*1.2}" class="rn" style="font-size:${k*4.2}px">${esc(r.nom)}</text><text x="${c[0]}" y="${c[1]+k*3.8}" class="ra" style="font-size:${k*3.6}px">${q.sol.toLocaleString('fr-FR')} m²</text>`;
     if(sel&&PL.sel.t==='room') r.pts.forEach((p,i)=>{ h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${k*1.8}" class="vx" data-room="${r.id}" data-vx="${i}"/>`; }); });
   st.openings.forEach(o=>{ const r=st.rooms.find(x=>x.id===o.room); if(!r) return; const w=plWalls(r.pts)[o.wall]; if(!w) return; const ux=(w.b[0]-w.a[0])/w.len, uy=(w.b[1]-w.a[1])/w.len;
@@ -3034,7 +3043,7 @@ function plDraw(keepSel){
   if(!keepSel) plSelPanel(); plQuantPanel();
 }
 function plSelPanel(){ const el=$('#pl-sel'); if(!el) return; const s=PL.sel, st=plS(); $('#pl-msg').innerHTML=''; if(!s){ el.innerHTML=''; return; }
-  if(s.t==='room'){ const r=st.rooms.find(x=>x.id===s.id); if(!r) return; el.innerHTML=`<div class="pl-card"><b>Pièce</b><input class="inp" value="${esc(r.nom)}" oninput="plRename(this.value)" placeholder="Nom de la pièce"><span class="muted">Touchez un mur pour changer sa longueur ou y poser une porte.</span><button class="btn-mini danger" onclick="plDelRoom()">Supprimer</button></div>`; }
+  if(s.t==='room'){ const r=st.rooms.find(x=>x.id===s.id); if(!r) return; el.innerHTML=`<div class="pl-card"><b>Pièce</b><input class="inp" value="${esc(r.nom)}" oninput="plRename(this.value)" placeholder="Nom de la pièce">${!plIsOrtho(r.pts,0.6)&&plIsOrtho(r.pts,20)?'<button class="btn-mini" onclick="plSquare()">📐 Mettre d\'équerre</button>':''}<span class="muted">Touchez un mur pour changer sa longueur ou y poser une porte.</span><button class="btn-mini danger" onclick="plDelRoom()">Supprimer</button></div>`; }
   else if(s.t==='wall'){ const r=st.rooms.find(x=>x.id===s.id), w=r&&plWalls(r.pts)[s.wall]; if(!w) return; el.innerHTML=`<div class="pl-card"><b>Mur</b><label>Longueur <input class="inp" inputmode="decimal" value="${plM(w.len)}" onchange="plWallLen(this.value)" onfocus="this.select()"> m</label><span class="muted" style="flex:0 1 auto">4,20 ou 420</span><button class="btn-mini" onclick="plAddOpen('door')">🚪 Porte</button><button class="btn-mini" onclick="plAddOpen('window')">🪟 Fenêtre</button></div>`; }
   else if(s.t==='open'){ const o=st.openings.find(x=>x.id===s.id); if(!o) return; el.innerHTML=`<div class="pl-card"><b>${PLAN_DEF[o.type].lbl}</b><label>Largeur <input class="inp" inputmode="decimal" value="${plM(o.w)}" onchange="plOpenSet('w',this.value)"> m</label><label>Hauteur <input class="inp" inputmode="decimal" value="${plM(o.h)}" onchange="plOpenSet('h',this.value)"> m</label><span class="muted">Faites-la glisser le long du mur.</span><button class="btn-mini danger" onclick="plDelOpen()">Supprimer</button></div>`; }
 }
@@ -3051,7 +3060,7 @@ function plBind(){ const svg=$('#pl-svg'); const ptrs=new Map(); let drag=null, 
     if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),w:PL.vb.w}; drag=null; return; }
     const p=pt(e), d=e.target.dataset||{}, st=plS();
     if(PL.tool==='draw'){ drag={t:'tap',p}; return; }
-    if(d.vx!==undefined){ drag={t:'vx',room:d.room,i:+d.vx,snap:false}; }
+    if(d.vx!==undefined){ const rm=st.rooms.find(x=>x.id===d.room); drag={t:'vx',room:d.room,i:+d.vx,snap:false,ortho:!!rm&&plIsOrtho(rm.pts,0.6),base:rm?JSON.stringify(rm.pts):''}; }
     else if(d.open){ PL.sel={t:'open',id:d.open}; drag={t:'open',id:d.open,snap:false}; plDraw(); }
     else if(d.wall!==undefined){ drag={t:'wallOrRoom',room:d.room,wall:+d.wall,p,snap:false}; }
     else if(d.room){ drag={t:'room',room:d.room,p,orig:JSON.stringify(st.rooms.find(r=>r.id===d.room).pts),snap:false}; }
@@ -3064,7 +3073,11 @@ function plBind(){ const svg=$('#pl-svg'); const ptrs=new Map(); let drag=null, 
     if(drag.t==='tap'){ if(Math.hypot(p[0]-drag.p[0],p[1]-drag.p[1])>PL.vb.w*.03) moved=true; return; }
     if(drag.t==='wallOrRoom'){ if(Math.hypot(p[0]-drag.p[0],p[1]-drag.p[1])<PL.vb.w*.025) return; drag={t:'room',room:drag.room,p:drag.p,orig:JSON.stringify(st.rooms.find(x=>x.id===drag.room).pts),snap:false}; }
     moved=true; if(!drag.snap){ plPush(); drag.snap=true; }
-    if(drag.t==='vx'){ const room=st.rooms.find(x=>x.id===drag.room); room.pts[drag.i]=plSnapPt(p[0],p[1],room.id); }
+    if(drag.t==='vx'){ const room=st.rooms.find(x=>x.id===drag.room); const np=plSnapPt(p[0],p[1],room.id);
+      if(drag.ortho){ const b=JSON.parse(drag.base), n=b.length, i=drag.i, pv=(i-1+n)%n, nx=(i+1)%n; const pts=b.map(q=>[q[0],q[1]]); pts[i]=np;
+        if(Math.abs(b[i][0]-b[pv][0])>=Math.abs(b[i][1]-b[pv][1])) pts[pv][1]=np[1]; else pts[pv][0]=np[0];
+        if(Math.abs(b[nx][0]-b[i][0])>=Math.abs(b[nx][1]-b[i][1])) pts[nx][1]=np[1]; else pts[nx][0]=np[0]; room.pts=pts; }
+      else room.pts[drag.i]=np; }
     else if(drag.t==='room'){ const room=st.rooms.find(x=>x.id===drag.room), o=JSON.parse(drag.orig), dx=plSnap(p[0]-drag.p[0]), dy=plSnap(p[1]-drag.p[1]); room.pts=o.map(q=>[q[0]+dx,q[1]+dy]); PL.sel={t:'room',id:room.id}; }
     else if(drag.t==='open'){ const o=st.openings.find(x=>x.id===drag.id), room=st.rooms.find(x=>x.id===o.room), w=plWalls(room.pts)[o.wall]; const ux=(w.b[0]-w.a[0])/w.len, uy=(w.b[1]-w.a[1])/w.len; const t=(p[0]-w.a[0])*ux+(p[1]-w.a[1])*uy-o.w/2; o.pos=Math.max(0,Math.min(plSnap(t),Math.floor(w.len-o.w))); }
     plDraw(true);
@@ -3072,7 +3085,7 @@ function plBind(){ const svg=$('#pl-svg'); const ptrs=new Map(); let drag=null, 
   const up=e=>{ ptrs.delete(e.pointerId); if(pinch){ if(ptrs.size<2) pinch=null; drag=null; return; } const d=drag; drag=null; if(!d) return; const st=plS();
     if(d.t==='tap'&&!moved){ const last=PL.draft[PL.draft.length-1]; let [x,y]=plSnapPt(d.p[0],d.p[1],null,10);
       if(last){ if(Math.abs(x-last[0])<=20) x=last[0]; if(Math.abs(y-last[1])<=20) y=last[1]; }   // aide à l'équerre
-      const f=PL.draft[0]; if(f&&PL.draft.length>=3&&Math.hypot(d.p[0]-f[0],d.p[1]-f[1])<=PL.vb.w*.07){ const cl=plClean(PL.draft); if(cl.length<3||plArea(cl)<400){ PL.draft=[]; $('#pl-msg').innerHTML='<div class="msg err">Forme trop petite : recommencez en posant au moins trois angles.</div>'; return plDraw(true); }
+      const f=PL.draft[0]; if(f&&PL.draft.length>=3&&Math.hypot(d.p[0]-f[0],d.p[1]-f[1])<=PL.vb.w*.07){ let cl=plClean(PL.draft); if(plIsOrtho(cl,15)){ const o=plOrtho(cl); if(o.length>=4&&plArea(o)>=400) cl=o; } if(cl.length<3||plArea(cl)<400){ PL.draft=[]; $('#pl-msg').innerHTML='<div class="msg err">Forme trop petite : recommencez en posant au moins trois angles.</div>'; return plDraw(true); }
         plPush(); const room={id:plId(),nom:'Pièce '+(st.rooms.length+1),pts:cl}; st.rooms.push(room); PL.draft=[]; PL.tool='select'; PL.sel={t:'room',id:room.id}; return plDraw(); }
       if(f&&PL.draft.length>=1){ if(Math.abs(x-f[0])<=20) x=f[0]; if(Math.abs(y-f[1])<=20) y=f[1]; }
       if(!last||Math.hypot(last[0]-x,last[1]-y)>=20) PL.draft.push([x,y]); return plDraw(); }
@@ -3491,7 +3504,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-25-1720';
+const BATIX_VERSION='2026-12-25-1735';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();

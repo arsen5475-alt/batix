@@ -31,6 +31,11 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   const sp = await p.evaluate(() => { const c = plClean([[0, 0], [390, 0], [390, 300], [430, 300], [0, 300]]); return { c, per: plPerim(c) / 100, a: plArea(c) / 1e4, mid: plClean([[0, 0], [200, 0], [400, 0], [400, 300], [0, 300]]).length }; });
   assert.deepEqual(sp.c, [[0, 0], [390, 0], [390, 300], [0, 300]]); assert.equal(sp.per, 13.8); assert.equal(sp.a, 11.7); assert.equal(sp.mid, 4);
 
+  // pièce de travers (cas réel : haut 4,20, bas 4,15) : redressée, et un angle déplacé garde l'équerre
+  const sq = await p.evaluate(() => { const skew = [[0, 0], [420, 0], [415, 410], [0, 405]]; const o = plOrtho(skew);
+    const pent = [[0, 0], [400, 0], [400, 300], [200, 450], [0, 300]];
+    return { is: plIsOrtho(skew, 15), exact: plIsOrtho(skew, 0.6), o, oExact: plIsOrtho(o, 0.6), pent: plIsOrtho(pent, 15) }; });
+  assert.equal(sq.is, true); assert.equal(sq.exact, false); assert.deepEqual(sq.o, [[0, 0], [420, 0], [420, 410], [0, 410]]); assert.equal(sq.oExact, true); assert.equal(sq.pent, false);
   // 2) dessin au doigt d'une pièce en L sur la grille, fermeture sur le premier point
   await p.evaluate(() => { go('plans'); }); await p.waitForTimeout(200); await p.evaluate(() => plOpen()); await p.waitForTimeout(100);
   await p.evaluate(() => plTool('draw'));
@@ -39,6 +44,11 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   let st = await p.evaluate(() => ({ rooms: plS().rooms.map(r => r.pts), tool: PL.tool, t: plTotals() }));
   assert.deepEqual(st.rooms, [[[0, 0], [500, 0], [500, 200], [300, 200], [300, 400], [0, 400]]]); assert.equal(st.tool, 'select'); assert.equal(st.t.sol, 16);
 
+  // doigt très imprécis (jusqu'à 30 cm d'écart) : la pièce fermée est quand même d'équerre
+  await p.evaluate(() => { plPush(); plS().rooms = []; plTool('draw'); PL.vb.x = 900; PL.vb.y = 900; PL.vb.w = 800; plDraw(); });
+  for (const [x, y] of [[1000, 1000], [1410, 1028], [1385, 1300], [1022, 1275], [1000, 1000]]) await tap(x, y);
+  const fr = await p.evaluate(() => { const r = plS().rooms[0]; const ok = plIsOrtho(r.pts, 0.6), n = r.pts.length; plUndo(); plUndo(); plFit(); return { ok, n, back: plS().rooms.length }; });
+  assert.equal(fr.ok, true); assert.equal(fr.n, 4); assert.equal(fr.back, 1);
   // 3) mur : longueur en cm, porte ; annuler / rétablir
   await p.evaluate(() => { PL.sel = { t: 'wall', id: plS().rooms[0].id, wall: 0 }; plDraw(); plWallLen('600'); PL.sel = { t: 'wall', id: plS().rooms[0].id, wall: 0 }; plAddOpen('door'); });
   st = await p.evaluate(() => ({ t: plTotals(), n: plS().openings.length })); assert.equal(st.t.sol, 18); assert.equal(st.n, 1); assert.equal(st.t.plinthes, 19.17);
