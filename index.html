@@ -207,6 +207,7 @@ textarea.inp{resize:vertical;min-height:64px}
 .pl-dv-row .inp{padding:8px 10px}.pl-dv-row .q{text-align:right}.pl-dv-row .u{font-size:12px;color:var(--muted)}
 .pl-dv-row .pr{grid-column:2/-1;font-size:12px;color:var(--muted);margin-top:-4px}
 .pl-dv-row input[type=checkbox]{width:20px;height:20px;accent-color:#ff6a2b}
+.pl-del{margin-left:auto;flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,90,90,.35);background:rgba(255,90,90,.08);font-size:17px;cursor:pointer}
 @media(max-width:820px){ .pl-br{display:block;flex-basis:100%;height:0} .pl-stage{height:46vh} .pl-top{flex-wrap:wrap}.pl-top .inp{order:3;flex:1 1 100%} .pl-sp{display:none} }
 /* ---- Vitrine ---- */
 #landing{min-height:100vh;color:var(--ink);background:radial-gradient(90% 60% at 80% -10%,rgba(255,106,43,.20),transparent 60%),radial-gradient(70% 50% at 0% 30%,rgba(77,124,255,.12),transparent 60%),var(--bg,#070a16)}
@@ -2980,9 +2981,15 @@ async function viewPlans(){
   if(off&&!_plList.length){ $('#pl-list').innerHTML=`<div class="msg err">Impossible de charger vos plans (pas de réseau ?). Vous pouvez quand même créer un plan : il sera gardé sur cet appareil.</div>`; return; }
   $('#pl-list').innerHTML=_plList.length?`<div class="ent-grid">${_plList.map(p=>{ const st=(p.data&&p.data.states&&p.data.states[p.data.active||'actuel'])||{rooms:[]}; const cl=(S.clients||[]).find(c=>c.id===p.client_id);
       const sol=st.rooms.reduce((s,r)=>s+plArea(r.pts)/1e4,0);
-      return `<section class="ent-card" style="cursor:pointer" onclick="plOpen('${p.id}')"><header class="ent-h" style="margin:0"><span class="ent-ic">📐</span><div><h3>${esc(p.nom||'Plan sans titre')}</h3>${p._local?'<p style="color:#ffb44d">💾 Sur cet appareil — pas encore envoyé</p>':''}<p>${cl?esc(cl.nom)+' · ':''}${st.rooms.length} pièce${st.rooms.length>1?'s':''} · ${sol.toLocaleString('fr-FR',{maximumFractionDigits:1})} m² au sol</p></div></header></section>`; }).join('')}</div>`
+      return `<section class="ent-card" style="cursor:pointer" onclick="plOpen('${p.id}')"><header class="ent-h" style="margin:0"><span class="ent-ic">📐</span><div><h3>${esc(p.nom||'Plan sans titre')}</h3>${p._local?'<p style="color:#ffb44d">💾 Sur cet appareil — pas encore envoyé</p>':''}<p>${cl?esc(cl.nom)+' · ':''}${st.rooms.length} pièce${st.rooms.length>1?'s':''} · ${sol.toLocaleString('fr-FR',{maximumFractionDigits:1})} m² au sol</p></div><button class="pl-del" title="Supprimer ce plan" aria-label="Supprimer ce plan" onclick="event.stopPropagation();plDelPlan('${p.id}')">🗑</button></header></section>`; }).join('')}</div>`
     :`<div class="ent-card" style="text-align:center;padding:34px 20px"><div style="font-size:34px">📐</div><h3 style="margin:10px 0 6px">Aucun plan pour l'instant</h3><p class="muted" style="margin:0 0 16px">Créez votre premier relevé : une pièce, ses dimensions, ses portes et fenêtres.</p><button class="btn" onclick="plOpen()">＋ Nouveau plan</button></div>`;
 }
+// Suppression d'un plan : sur le serveur (s'il y est) et sur l'appareil. Les devis déjà créés à partir du plan ne sont pas touchés.
+window.plDelPlan=async id=>{ const p=_plList.find(x=>x.id===id); if(!p) return; if(!confirm('Supprimer le plan « '+(p.nom||'Plan sans titre')+' » ?\nCette action est définitive. Les devis déjà créés ne sont pas supprimés.')) return;
+  const srv=!String(p.id).startsWith('local-');
+  try{ if(srv) await db('plans',{method:'DELETE',query:`?id=eq.${p.id}`}); }
+  catch(e){ $('#pl-list').insertAdjacentHTML('afterbegin','<div class="msg err">Suppression impossible (pas de réseau ?). Réessayez.</div>'); return; }
+  plLocalPut(p.lid||p.id,null); plLocalPut(p.id,null); viewPlans(); };
 window.plOpen=id=>{ PL=plNew(); _plUndo=[]; _plRedo=[]; const p=id&&_plList.find(x=>x.id===id);
   if(p){ PL.id=p._local&&String(p.id).startsWith('local-')?null:p.id; PL.lid=p.lid||p.id; PL.dirty=!!p._local; PL.nom=p.nom||''; PL.client_id=p.client_id||''; const d=JSON.parse(JSON.stringify(p.data||{})); if(d.states&&d.states.actuel){ d.h=d.h||250; d.active=d.active||'actuel'; const a=d.states.actuel; a.openings=a.openings||[]; a.objects=a.objects||[];
       a.rooms.forEach(r=>{ const cl=plClean(r.pts); if(cl.length!==r.pts.length&&cl.length>=3){ r.pts=cl; a.openings=a.openings.filter(o=>o.room!==r.id); PL.dirty=true; } }); PL.data=d; } }
@@ -3595,7 +3602,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-25-2010';
+const BATIX_VERSION='2026-12-25-2040';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();

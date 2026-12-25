@@ -10,6 +10,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
       if (m === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify(srv.rows) });
       const body = JSON.parse(r.request().postData());
       if (m === 'POST') { srv.posts++; const row = { id: 'p' + srv.posts, ...body }; srv.rows.unshift(row); return r.fulfill({ contentType: 'application/json', body: JSON.stringify([row]) }); }
+      if (m === 'DELETE') { const id = u.match(/id=eq\.([^&]+)/)[1]; srv.deleted = (srv.deleted || []).concat(id); srv.rows = srv.rows.filter(x => x.id !== id); return r.fulfill({ contentType: 'application/json', body: '[]' }); }
       if (m === 'PATCH') { srv.patches++; const id = u.match(/id=eq\.([^&]+)/)[1]; Object.assign(srv.rows.find(x => x.id === id), body); return r.fulfill({ contentType: 'application/json', body: '[]' }); } }
     if (u.includes('/rest/v1/')) return r.fulfill({ contentType: 'application/json', body: '[]' });
     return r.abort(); });
@@ -106,6 +107,11 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   srv.down = false; await ctx.setOffline(false); await p.evaluate(() => viewPlans()); await p.waitForTimeout(400);
   assert.equal(srv.rows[0].data.states.actuel.rooms.length, 2); assert.equal(srv.posts, 1); assert.equal(await p.evaluate(() => Object.keys(plLocalAll()).length), 0);
   assert.ok(!/pas encore envoyé/.test(await p.evaluate(() => document.getElementById('pl-list').textContent)));
+  // suppression d'un plan : refus -> rien ne bouge ; confirmation -> effacé du serveur et de la liste
+  assert.equal(await p.locator('.pl-del').count(), 1);
+  p.once('dialog', d => d.dismiss()); await p.locator('.pl-del').click(); await p.waitForTimeout(200); assert.equal(srv.rows.length, 1); assert.equal(await p.evaluate(() => !!PL), false);
+  p.once('dialog', d => d.accept()); await p.locator('.pl-del').click(); await p.waitForTimeout(400);
+  assert.deepEqual(srv.deleted, ['p1']); assert.equal(srv.rows.length, 0); assert.ok(/Aucun plan/.test(await p.evaluate(() => document.getElementById('pl-list').textContent)));
   assert.deepEqual(errs, []);
   console.log('BATIX PLAN V1.1 OK', JSON.stringify({ L: g.qL, rect: g.q, posts: srv.posts, patches: srv.patches }));
   await b.close();
