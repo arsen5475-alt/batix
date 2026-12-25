@@ -69,6 +69,23 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   await p.evaluate(() => { plRedo(); plRedo(); }); st = await p.evaluate(() => plTotals()); assert.equal(st.sol, 18); assert.equal(st.portes, 1);
   await p.screenshot({ path: path.resolve(__dirname, 'ui-plan.png'), fullPage: true });
 
+  // 3 bis) vue 3D : faces triées du fond vers l'avant, murs de devant transparents, rotation au doigt
+  const v3 = await p.evaluate(() => { plView('3d'); const F = pl3dFaces(); const walls = F.filter(f => f.t === 'wall'); const svg = document.getElementById('pl-3d');
+    const o = { n: F.length, floors: F.filter(f => f.t === 'floor').length, walls: walls.length, front: walls.filter(w => w.front).length, back: walls.filter(w => !w.front).length, doors: F.filter(f => f.t === 'door').length,
+      order: F.findIndex(f => f.front) > F.map(f => !f.front && f.t !== 'floor').lastIndexOf(true), first: F[0].t, polys: svg.querySelectorAll('polygon').length, shown: svg.style.display !== 'none' && document.getElementById('pl-svg').style.display === 'none' };
+    const az0 = PL3.az; PL3.az = (PL3.az + 180) % 360; const F2 = pl3dFaces().filter(f => f.t === 'wall'); o.flip = F2.filter(w => w.front).length; PL3.az = az0; plView('2d'); o.back2d = document.getElementById('pl-svg').style.display !== 'none'; return o; });
+  assert.equal(v3.floors, 1); assert.equal(v3.walls, 6); assert.equal(v3.doors, 1); assert.equal(v3.front + v3.back, 6); assert.ok(v3.front >= 2 && v3.back >= 2); assert.equal(v3.flip, v3.back);
+  assert.equal(v3.first, 'floor'); assert.ok(v3.order); assert.equal(v3.polys, v3.n); assert.ok(v3.shown && v3.back2d);
+  // 3 ter) du plan au devis : quantités du plan, prix de la bibliothèque, « prix à saisir » sinon
+  const dv = await p.evaluate(async () => { S.biblio = [{ id: 'b1', designation: 'Peinture des murs', unite: 'm²', prix_unitaire: 20 }, { id: 'b2', designation: 'Peinture plafond — 2 couches', unite: 'm²', prix_unitaire: 25 }, { id: 'b3', designation: 'Plinthes', unite: 'forfait', prix_unitaire: 300 }];
+    const keep = PL, t = plTotals(); PL.nom = 'Appartement Dupont'; plToDevis(); const rows = document.querySelectorAll('.pl-dv-row').length, pr = [...document.querySelectorAll('.pl-dv-row .pr')].map(e => e.textContent);
+    await plDevisGo(); const o = { t, rows, pr, view: S.view, desc: ED.descChantier, l: ED.lignes.map(x => [x.categorie, x.quantite, x.unite, x.prix_unitaire, x.montant, x.src, x.origin, (x.options || []).length]) };
+    PL = keep; plEditor(); plFit(); plTouch(); return o; });
+  assert.equal(dv.rows, 6); assert.ok(/20,00/.test(dv.pr[0]) && /prix à saisir/.test(dv.pr[1]));
+  assert.deepEqual(dv.l[0], ['Peinture murs', dv.t.murs, 'm²', 20, Math.round(dv.t.murs * 20 * 100) / 100, 'biblio', 'plan', 0]);
+  assert.deepEqual(dv.l[1], ['Peinture plafond', 18, 'm²', '', '', 'todo', 'plan', 1]);           // « 2 couches » : proposé, pas appliqué
+  assert.deepEqual(dv.l[2].slice(0, 6), ['Revêtement de sol', 18, 'm²', '', '', 'todo']); assert.deepEqual(dv.l[3].slice(0, 6), ['Plinthes', dv.t.plinthes, 'ml', '', '', 'todo']);   // unité différente : pas de reprise
+  assert.equal(dv.l.length, 4); assert.equal(dv.desc, 'Relevé : Appartement Dupont');
   // 4) pincement à deux doigts : zoom
   const w0 = await p.evaluate(() => PL.vb.w); await p.evaluate(() => plZoom(.8)); assert.ok(await p.evaluate(() => PL.vb.w) < w0);
 
