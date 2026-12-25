@@ -76,7 +76,11 @@ const { chromium } = require('playwright'); const path = require('path'); const 
       order: F.findIndex(f => f.front) > F.map(f => !f.front && f.t !== 'floor').lastIndexOf(true), first: F[0].t, polys: svg.querySelectorAll('polygon').length, shown: svg.style.display !== 'none' && document.getElementById('pl-svg').style.display === 'none' };
     const az0 = PL3.az; PL3.az = (PL3.az + 180) % 360; const F2 = pl3dFaces().filter(f => f.t === 'wall'); o.flip = F2.filter(w => w.front).length; PL3.az = az0; plView('2d'); o.back2d = document.getElementById('pl-svg').style.display !== 'none'; return o; });
   assert.equal(v3.floors, 1); assert.equal(v3.walls, 6); assert.equal(v3.doors, 1); assert.equal(v3.front + v3.back, 6); assert.ok(v3.front >= 2 && v3.back >= 2); assert.equal(v3.flip, v3.back);
-  assert.equal(v3.first, 'floor'); assert.ok(v3.order); assert.equal(v3.polys, v3.n); assert.ok(v3.shown && v3.back2d);
+  assert.equal(v3.first, 'floor'); assert.ok(v3.order); assert.ok(v3.polys >= v3.n); assert.ok(v3.shown && v3.back2d);
+  // plein écran : la scène couvre tout l'écran, puis revient à sa place
+  const fs = await p.evaluate(() => { plView('3d'); plFull(); const st = document.querySelector('.pl-stage'), r = st.getBoundingClientRect(); const o = { cover: r.left === 0 && r.top === 0 && Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight, top: document.elementFromPoint(20, 20).closest('.pl-stage') === st, dims: document.querySelectorAll('#pl-3d .d3').length, wood: document.querySelectorAll('#pl-3d .fl').length };
+    plFull(); o.back = document.querySelector('#pl-quant').previousElementSibling === st || !!st.parentElement.closest('#view'); o.n = document.querySelectorAll('.pl-stage').length; plView('2d'); return o; });
+  assert.ok(fs.cover && fs.top && fs.back); assert.equal(fs.n, 1); assert.ok(fs.dims >= 2); assert.equal(fs.wood, 1);
   // 3 ter) du plan au devis : quantités du plan, prix de la bibliothèque, « prix à saisir » sinon
   const dv = await p.evaluate(async () => { S.biblio = [{ id: 'b1', designation: 'Peinture des murs', unite: 'm²', prix_unitaire: 20 }, { id: 'b2', designation: 'Peinture plafond — 2 couches', unite: 'm²', prix_unitaire: 25 }, { id: 'b3', designation: 'Plinthes', unite: 'forfait', prix_unitaire: 300 }];
     const keep = PL, t = plTotals(); PL.nom = 'Appartement Dupont'; plToDevis(); const rows = document.querySelectorAll('.pl-dv-row').length, pr = [...document.querySelectorAll('.pl-dv-row .pr')].map(e => e.textContent);

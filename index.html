@@ -198,9 +198,20 @@ textarea.inp{resize:vertical;min-height:64px}
 .pl-vw{display:inline-flex;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
 .pl-vw button{padding:7px 14px;border:none;background:transparent;color:var(--muted);font:700 13px/1 'Space Grotesk',sans-serif;cursor:pointer}.pl-vw button.on{background:#ff6a2b;color:#fff}
 #pl-3d{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;background:linear-gradient(#eef1f8,#dfe4ef)}
-#pl-3d .f3{fill:#e9dccb;stroke:#b9a88f;stroke-width:1}
+#pl-3d .f3{stroke:#9a8a72;stroke-width:1}#pl-3d .f3.wood{fill:#d9b98c}#pl-3d .f3.tile{fill:#e8ecf0}
+#pl-3d .fl{fill:none;stroke-width:.6}#pl-3d .fl.wood{stroke:#b08d5c}#pl-3d .fl.tile{stroke:#aab4c0;stroke-width:.9}
+#pl-3d .d3{fill:#1c2540;font:700 11px 'Space Grotesk',sans-serif;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
 #pl-3d .w3{stroke:#8d93a5;stroke-width:1;stroke-linejoin:round}#pl-3d .w3.sh{fill-opacity:.45}#pl-3d .w3.fr{fill:rgba(120,130,160,.10);stroke:rgba(60,70,100,.35);stroke-dasharray:4 4}
-#pl-3d .o3.door{fill:#b5814f;stroke:#7d5630}#pl-3d .o3.window{fill:#9fd0ff;stroke:#4d8fd6}#pl-3d .o3.fr{fill-opacity:.25;stroke-opacity:.4}
+#pl-3d .o3.dframe{fill:#f4f1ea;stroke:#8d8676}#pl-3d .o3.door{fill:#b5814f;stroke:#7d5630}#pl-3d .o3.dpan{fill:#c4915d;stroke:#8a5f35;stroke-width:.7}#pl-3d .o3.knob{fill:#e9e2c8;stroke:#6b5b2e;stroke-width:.6}
+#pl-3d .o3.wframe{fill:#fbfbf8;stroke:#8d93a5}#pl-3d .o3.window{fill:#a9d6ff;stroke:#5a93cf}#pl-3d .o3.wbar{stroke:#fbfbf8;stroke-width:2.2}#pl-3d .o3.wsill{fill:#fff;stroke:#8d93a5;stroke-width:.7}
+#pl-3d .o3.fr{fill-opacity:.22;stroke-opacity:.35}
+.pl-fs{position:absolute;left:10px;bottom:10px;height:38px;padding:0 12px;border-radius:10px;border:1px solid #cfd5e4;background:#fff;color:#1c2540;font:700 12px/1 'Space Grotesk',sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.pl-stage.full{position:fixed;inset:0;z-index:80;height:100dvh!important;border-radius:0;border:none}.pl-stage.full .pl-hint{top:calc(10px + env(safe-area-inset-top))}
+.pl-stage.full .pl-fs,.pl-stage.full .pl-zoom{bottom:calc(14px + env(safe-area-inset-bottom))}body.pl-fullon{overflow:hidden}body.pl-fullon .bottomnav{display:none!important}
+.pl-qcards{display:none}.pl-qc{padding:12px 0;border-top:1px solid var(--line)}.pl-qc:first-child{border-top:none;padding-top:0}.pl-qc b{font:600 14.5px/1.2 'Space Grotesk',sans-serif}
+.pl-qc .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin-top:8px}.pl-qc .g span{font-size:13.5px;font-weight:600}.pl-qc .g i{display:block;font-style:normal;font-weight:600;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pl-qc.tot{border-top:2px solid var(--line)}.pl-qc.tot .g span{color:#ff8a4f}
+@media(max-width:640px){ .pl-qwrap{display:none}.pl-qcards{display:block} }
 #pl-3d .t3{fill:#1c2540;font:700 13px 'Space Grotesk',sans-serif;text-anchor:middle;pointer-events:none}
 .pl-dv{margin-top:10px;padding:14px;border-radius:14px;border:1px solid rgba(255,106,43,.35);background:rgba(255,106,43,.05)}.pl-dv p{margin:4px 0 10px!important}
 .pl-dv-row{display:grid;grid-template-columns:22px minmax(0,1fr) 78px 26px;gap:8px;align-items:center;margin-bottom:8px}
@@ -2971,6 +2982,7 @@ window.addEventListener('online',()=>{ plSyncLocal().then(()=>{ if(PL&&PL.dirty)
 
 /* ---- liste ---- */
 async function viewPlans(){
+  document.body.classList.remove('pl-fullon'); document.querySelectorAll('body > .pl-stage').forEach(e=>e.remove());
   $('#view').innerHTML=`<div class="ent"><div class="ent-hero" style="grid-template-columns:auto 1fr auto"><div class="ent-logo"><span>📐</span></div>
     <div class="ent-id"><h2>Plans de chantier</h2><div class="ent-sub">Dessinez les pièces sur place : Batix calcule sols, murs, plafonds et plinthes.</div></div>
     <button class="btn" onclick="plOpen()">＋ Nouveau plan</button></div><div id="pl-list"><p class="muted">Chargement…</p></div></div>`;
@@ -3013,6 +3025,7 @@ function plEditor(){
     <div id="pl-sel"></div><div id="pl-msg"></div>
     <div class="pl-stage"><svg id="pl-svg" xmlns="http://www.w3.org/2000/svg"></svg><svg id="pl-3d" xmlns="http://www.w3.org/2000/svg" style="display:none"></svg>
       <div class="pl-zoom" id="pl-zoom2"><button onclick="plZoom(.8)">＋</button><button onclick="plZoom(1.25)">－</button><button onclick="plFit()" title="Recentrer" style="font-size:11px;width:auto;padding:0 10px">Recentrer</button></div>
+      <button class="pl-fs" id="pl-fs" onclick="plFull()" aria-label="Plein écran">⛶ Plein écran</button>
       <div class="pl-hint" id="pl-hint"></div></div>
     <div id="pl-quant"></div><div id="pl-devis"></div></div>`;
   plBind(); pl3dBind(); plDraw();
@@ -3084,6 +3097,7 @@ function plQuantPanel(){ const el=$('#pl-quant'); if(!el) return; const st=plS()
   el.innerHTML=`<div class="pl-q"><h3>Quantités calculées</h3><div class="pl-qwrap"><table><thead><tr><th>Pièce</th><th>Sol</th><th>Plafond</th><th>Murs</th><th>Plinthes</th><th>Portes</th><th>Fenêtres</th></tr></thead><tbody>
     ${st.rooms.map(r=>{ const q=plQuant(r,st.openings,PL.data.h); return `<tr><td>${esc(r.nom)}</td><td>${f(q.sol)} m²</td><td>${f(q.plafond)} m²</td><td>${f(q.murs)} m²</td><td>${f(q.plinthes)} ml</td><td>${q.portes}</td><td>${q.fenetres}</td></tr>`; }).join('')}
     </tbody><tfoot><tr><td>Total</td><td>${f(t.sol)} m²</td><td>${f(t.plafond)} m²</td><td>${f(t.murs)} m²</td><td>${f(t.plinthes)} ml</td><td>${t.portes}</td><td>${t.fenetres}</td></tr></tfoot></table></div>
+    <div class="pl-qcards">${st.rooms.map(r=>({n:r.nom,q:plQuant(r,st.openings,PL.data.h)})).concat(st.rooms.length>1?[{n:'Total',q:t,tot:1}]:[]).map(x=>`<div class="pl-qc${x.tot?' tot':''}"><b>${esc(x.n)}</b><div class="g"><span><i>Sol</i>${f(x.q.sol)} m²</span><span><i>Plafond</i>${f(x.q.plafond)} m²</span><span><i>Murs</i>${f(x.q.murs)} m²</span><span><i>Plinthes</i>${f(x.q.plinthes)} ml</span><span><i>Portes</i>${x.q.portes}</span><span><i>Fenêtres</i>${x.q.fenetres}</span></div></div>`).join('')}</div>
     <p class="muted">Murs : périmètre × hauteur (${plM(PL.data.h)} m), portes et fenêtres déduites. Plinthes : périmètre moins la largeur des portes.</p>
     <button class="btn block" style="margin-top:14px" onclick="plToDevis()">✨ Créer le devis à partir du plan</button></div>`; }
 
@@ -3156,6 +3170,11 @@ window.plDevisGo=async()=>{ const sel=PL_WORKS.map((w,i)=>({on:$('#pl-dv-c'+i).c
   clearTimeout(_plT1); clearTimeout(_plT2); if(PL.dirty) await plSave(true);     // le plan est gardé avant de passer au devis
   _aiDraft=null; _aiExtra=[]; applyAILines(lines, nom?('Relevé : '+nom):''); if(client) ED.client_id=client; };
 
+window.plFull=on=>{ const st=document.querySelector('.pl-stage'); if(!st) return; const f=on===undefined?!st.classList.contains('full'):!!on; if(f===st.classList.contains('full')) return;
+  // la scène est sortie de la page le temps du plein écran (sinon un conteneur parent la limite), puis remise à sa place
+  if(f){ const ph=document.createElement('div'); ph.id='pl-stage-ph'; st.before(ph); document.body.appendChild(st); } else { const ph=$('#pl-stage-ph'); if(ph){ ph.replaceWith(st); } }
+  st.classList.toggle('full',f); document.body.classList.toggle('pl-fullon',f);
+  $('#pl-fs').textContent=f?'✕ Fermer':'⛶ Plein écran'; if(PL.view==='3d') pl3dDraw(); else { plDraw(); if(plS().rooms.length&&PL.tool!=='draw') plFit(); } };
 /* ---- vue 3D (dessin SVG, sans bibliothèque externe : fonctionne aussi hors ligne) ---- */
 const PL3={az:35,el:32,zoom:1};
 window.plView=v=>{ if((PL.view||'2d')===v) return; PL.view=v; PL.tool='select'; PL.draft=[]; PL.sel=null; const s2=$('#pl-svg'), s3=$('#pl-3d'); s2.style.display=v==='3d'?'none':''; s3.style.display=v==='3d'?'':'none';
@@ -3182,13 +3201,31 @@ function pl3dDraw(){ const svg=$('#pl-3d'); if(!svg||!PL) return; const st=plS()
   if(!st.rooms.length){ svg.innerHTML=''; $('#pl-hint').textContent='Dessinez d\'abord une pièce en 2D.'; return; }
   const F=pl3dFaces(), all=F.flatMap(f=>f.pts); const xs=all.map(p=>p[0]), ys=all.map(p=>p[1]); const minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
   const sc=Math.min(W/(maxx-minx||1),Hh/(maxy-miny||1))*.82*PL3.zoom, ox=W/2-(minx+maxx)/2*sc, oy=Hh/2-(miny+maxy)/2*sc; const S2=p=>`${(p[0]*sc+ox).toFixed(1)},${(p[1]*sc+oy).toFixed(1)}`;
-  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`); let h='';
+  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`); let h=''; const pr=pl3dProj();
   F.forEach(f=>{ const pts=f.pts.map(S2).join(' ');
-    if(f.t==='floor') h+=`<polygon points="${pts}" class="f3"/>`;
+    if(f.t==='floor') h+=pl3dFloor(f,pts,S2,pr);
     else if(f.t==='wall') h+=f.front?`<polygon points="${pts}" class="w3 fr"/>`:`<polygon points="${pts}" class="w3${f.shared?' sh':''}" style="fill:rgb(${Math.round(244*f.shade)},${Math.round(240*f.shade)},${Math.round(234*f.shade)})"/>`;
-    else h+=`<polygon points="${pts}" class="o3 ${f.t}${f.front?' fr':''}"/>`; });
-  const pr=pl3dProj(); st.rooms.forEach(r=>{ const c=plCentroid(r.pts), p=pr.P(c[0],c[1],0); h+=`<text x="${(p[0]*sc+ox).toFixed(1)}" y="${(p[1]*sc+oy).toFixed(1)}" class="t3">${esc(r.nom)}</text>`; });
+    else h+=pl3dOpening(f,S2); });
+  st.rooms.forEach(r=>{ const c=plCentroid(r.pts), p=pr.P(c[0],c[1],0); h+=`<text x="${(p[0]*sc+ox).toFixed(1)}" y="${(p[1]*sc+oy).toFixed(1)}" class="t3">${esc(r.nom)}</text>`; });
+  // cotes : longueur de chaque mur du fond, au pied du mur
+  F.filter(f=>f.t==='wall'&&!f.front&&!f.shared).forEach(f=>{ const L=Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1]); if(L<60) return; const m=[(f.pts[0][0]+f.pts[1][0])/2*sc+ox,(f.pts[0][1]+f.pts[1][1])/2*sc+oy], top=[(f.pts[2][0]+f.pts[3][0])/2*sc+ox,(f.pts[2][1]+f.pts[3][1])/2*sc+oy];
+    h+=`<text x="${(m[0]+(top[0]-m[0])*.86).toFixed(1)}" y="${(m[1]+(top[1]-m[1])*.86).toFixed(1)}" class="d3">${plM(L)} m</text>`; });
   svg.innerHTML=h; $('#pl-hint').textContent='Vue 3D : glissez pour tourner, pincez pour zoomer. Revenez en 2D pour modifier.'; }
+const PL_WET=/s\.?d\.?b|bain|douche|wc|toilette|cuisine|buanderie|cellier/i;
+// Sol : parquet (lames) ou carrelage (pièces d'eau, cuisine) — lignes tracées dans le plan du sol, découpées par le contour de la pièce
+function pl3dFloor(f,pts,S2,pr){ const r=plS().rooms.find(x=>x.id===f.room); if(!r) return ''; const wet=PL_WET.test(r.nom||''), id='fc-'+f.room;
+  const xs=r.pts.map(p=>p[0]), ys=r.pts.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys); let d='';
+  const seg=(ax,ay,bx,by)=>{ d+=`M${S2(pr.P(ax,ay,0)).replace(',',' ')}L${S2(pr.P(bx,by,0)).replace(',',' ')}`; };
+  const step=wet?60:14, horiz=(x1-x0)>=(y1-y0);
+  if(wet){ for(let x=x0+step;x<x1;x+=step) seg(x,y0,x,y1); for(let y=y0+step;y<y1;y+=step) seg(x0,y,x1,y); }
+  else if(horiz){ let k=0; for(let y=y0+step;y<y1;y+=step,k++){ seg(x0,y,x1,y); } for(let y=y0,k2=0;y<y1;y+=step,k2++) for(let x=x0+(k2%3)*45+30;x<x1;x+=135) seg(x,y,x,Math.min(y+step,y1)); }
+  else { for(let x=x0+step;x<x1;x+=step) seg(x,y0,x,y1); for(let x=x0,k2=0;x<x1;x+=step,k2++) for(let y=y0+(k2%3)*45+30;y<y1;y+=135) seg(x,y,Math.min(x+step,x1),y); }
+  return `<clipPath id="${id}"><polygon points="${pts}"/></clipPath><polygon points="${pts}" class="f3 ${wet?'tile':'wood'}"/><path d="${d}" class="fl ${wet?'tile':'wood'}" clip-path="url(#${id})"/>`; }
+// Porte : cadre + vantail + poignée ; fenêtre : cadre + vitrage + croisillon
+function pl3dOpening(f,S2){ const q=f.pts, fr=f.front?' fr':''; const B=(u,v)=>{ const a=[q[0][0]+(q[1][0]-q[0][0])*u,q[0][1]+(q[1][1]-q[0][1])*u], b=[q[3][0]+(q[2][0]-q[3][0])*u,q[3][1]+(q[2][1]-q[3][1])*u]; return [a[0]+(b[0]-a[0])*v,a[1]+(b[1]-a[1])*v]; };
+  const poly=(u0,v0,u1,v1,c)=>`<polygon points="${[B(u0,v0),B(u1,v0),B(u1,v1),B(u0,v1)].map(S2).join(' ')}" class="${c}${fr}"/>`, line=(u0,v0,u1,v1,c)=>{ const a=S2(B(u0,v0)).split(','), b=S2(B(u1,v1)).split(','); return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="${c}${fr}"/>`; };
+  if(f.t==='door'){ const k=S2(B(.84,.47)).split(','); return poly(0,0,1,1,'o3 dframe')+poly(.07,0,.93,.965,'o3 door')+poly(.2,.55,.8,.9,'o3 dpan')+poly(.2,.1,.8,.45,'o3 dpan')+`<circle cx="${k[0]}" cy="${k[1]}" r="2.2" class="o3 knob${fr}"/>`; }
+  return poly(0,0,1,1,'o3 wframe')+poly(.07,.07,.93,.93,'o3 window')+line(.5,.07,.5,.93,'o3 wbar')+line(.07,.5,.93,.5,'o3 wbar')+poly(-.04,-.05,1.04,0,'o3 wsill'); }
 function pl3dBind(){ const svg=$('#pl-3d'); const ptrs=new Map(); let last=null, pinch=null;
   svg.addEventListener('pointerdown',e=>{ svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,e); if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:PL3.zoom}; last=null; } else last=[e.clientX,e.clientY]; });
   svg.addEventListener('pointermove',e=>{ if(!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId,e);
@@ -3602,7 +3639,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-25-2040';
+const BATIX_VERSION='2026-12-25-2130';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
