@@ -166,11 +166,17 @@ textarea.inp{resize:vertical;min-height:64px}
 /* ---- Batix Plan ---- */
 .pl{max-width:1040px;margin:0 auto}
 .pl-top{display:flex;gap:10px;align-items:center;margin-bottom:10px}.pl-top .inp{flex:1;min-width:0}
-.pl-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.pl-sp{flex:1}
+.pl-bar{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -4px 6px;padding:2px 4px 6px}.pl-bar::-webkit-scrollbar{display:none}.pl-bar>*{flex:none}
+.pl-bar .btn-mini,.pl-card .btn-mini,.pl-diff .btn-mini{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.ic{width:16px;height:16px;flex:none}.btn .ic{width:18px;height:18px;vertical-align:-4px;margin-right:8px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}.dot.r{background:#ff5a5a}.dot.g{background:#3ecf8e}
+.pl-etat button.on{background:#1c2540!important;color:#fff!important;box-shadow:inset 0 0 0 1px var(--accent)}
+#pl-svg .df{pointer-events:none;stroke-linecap:butt}#pl-svg .df.demo{stroke:#ff3b3b}#pl-svg .df.neuf{stroke:#17b26a}
+.pl-diff .row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.pl-diff .row:first-of-type{border-top:none}.pl-diff .row b{white-space:nowrap;font-family:'Space Grotesk',sans-serif}.pl-diff .btn-mini{margin-top:12px}
 .pl-bar .btn-mini.on{background:rgba(255,106,43,.22);border-color:var(--accent);color:#fff}
 .pl-br{display:none}
-.pl-status{font-size:12px;color:var(--muted);margin-left:4px}.pl-status.ok{color:#5fe0a8}.pl-status.local{color:#ffb44d}.pl-status.err{color:#ff7a8a}
-.pl-h{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}.pl-h .inp{width:74px;padding:7px 9px;text-align:right}
+.pl-status{font-size:11.5px;color:var(--muted);margin:0 0 6px;min-height:14px}.pl-status.ok{color:#5fe0a8}.pl-status.local{color:#ffb44d}.pl-status.err{color:#ff7a8a}
+.pl-h{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);white-space:nowrap}.pl-h .inp{width:66px;padding:7px 9px;text-align:right}
 .pl-stage{position:relative;height:min(62vh,560px);border-radius:16px;border:1px solid var(--line);background:#f6f7fb;overflow:hidden;touch-action:none}
 #pl-svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 #pl-svg .g1{stroke:#e6e9f2}#pl-svg .g2{stroke:#cfd5e4}
@@ -205,7 +211,7 @@ textarea.inp{resize:vertical;min-height:64px}
 #pl-3d .o3.dframe{fill:#f4f1ea;stroke:#8d8676}#pl-3d .o3.door{fill:#b5814f;stroke:#7d5630}#pl-3d .o3.dpan{fill:#c4915d;stroke:#8a5f35;stroke-width:.7}#pl-3d .o3.knob{fill:#e9e2c8;stroke:#6b5b2e;stroke-width:.6}
 #pl-3d .o3.wframe{fill:#fbfbf8;stroke:#8d93a5}#pl-3d .o3.window{fill:#a9d6ff;stroke:#5a93cf}#pl-3d .o3.wbar{stroke:#fbfbf8;stroke-width:2.2}#pl-3d .o3.wsill{fill:#fff;stroke:#8d93a5;stroke-width:.7}
 #pl-3d .o3.fr{fill-opacity:.22;stroke-opacity:.35}
-.pl-fs{position:absolute;left:10px;bottom:10px;height:38px;padding:0 12px;border-radius:10px;border:1px solid #cfd5e4;background:#fff;color:#1c2540;font:700 12px/1 'Space Grotesk',sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.pl-fs{position:absolute;left:10px;bottom:10px;height:38px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;border-radius:10px;border:1px solid #cfd5e4;background:#fff;color:#1c2540;font:700 12px/1 'Space Grotesk',sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.12)}
 .pl-stage.full{position:fixed;inset:0;z-index:80;height:100dvh!important;border-radius:0;border:none}.pl-stage.full .pl-hint{top:calc(10px + env(safe-area-inset-top))}
 .pl-stage.full .pl-fs,.pl-stage.full .pl-zoom{bottom:calc(14px + env(safe-area-inset-bottom))}body.pl-fullon{overflow:hidden}body.pl-fullon .bottomnav{display:none!important}
 .pl-qcards{display:none}.pl-qc{padding:12px 0;border-top:1px solid var(--line)}.pl-qc:first-child{border-top:none;padding-top:0}.pl-qc b{font:600 14.5px/1.2 'Space Grotesk',sans-serif}
@@ -219,7 +225,7 @@ textarea.inp{resize:vertical;min-height:64px}
 .pl-dv-row .pr{grid-column:2/-1;font-size:12px;color:var(--muted);margin-top:-4px}
 .pl-dv-row input[type=checkbox]{width:20px;height:20px;accent-color:#ff6a2b}
 .pl-del{margin-left:auto;flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,90,90,.35);background:rgba(255,90,90,.08);font-size:17px;cursor:pointer}
-@media(max-width:820px){ .pl-br{display:block;flex-basis:100%;height:0} .pl-stage{height:46vh} .pl-top{flex-wrap:wrap}.pl-top .inp{order:3;flex:1 1 100%} .pl-sp{display:none} }
+@media(max-width:820px){ .pl-stage{height:60vh} .pl-top{gap:8px;margin-bottom:8px}.pl-top .inp{padding:9px 11px} }
 /* ---- Vitrine ---- */
 #landing{min-height:100vh;color:var(--ink);background:radial-gradient(90% 60% at 80% -10%,rgba(255,106,43,.20),transparent 60%),radial-gradient(70% 50% at 0% 30%,rgba(77,124,255,.12),transparent 60%),var(--bg,#070a16)}
 #landing a{color:inherit;text-decoration:none}
@@ -2923,8 +2929,11 @@ const plNum=v=>{ const n=parseFloat(String(v).replace(',','.').replace(/[^\d.\-]
 const plSnap=(v,s=5)=>Math.round(v/s)*s;
 // Longueur saisie -> cm : « 4,2 » ou « 4.20 » = mètres ; « 420 » (30 et plus) = centimètres
 const plLen=v=>{ const n=plNum(v); if(n===null||n<=0) return null; return Math.round(n>=30?n:n*100); };
-// Accroche aux angles des autres pièces (15 cm), sinon à la grille
-function plSnapPt(x,y,skipRoom,grid=5){ let best=null, bd=15; for(const r of plS().rooms){ if(r.id===skipRoom) continue; for(const p of r.pts){ const d=Math.hypot(p[0]-x,p[1]-y); if(d<bd){ bd=d; best=p; } } } return best?[best[0],best[1]]:[plSnap(x,grid),plSnap(y,grid)]; }
+// Accroche aux angles des autres pièces (15 cm), puis à leurs murs (12 cm), sinon à la grille
+function plSnapPt(x,y,skipRoom,grid=5){ let best=null, bd=15; for(const r of plS().rooms){ if(r.id===skipRoom) continue; for(const p of r.pts){ const d=Math.hypot(p[0]-x,p[1]-y); if(d<bd){ bd=d; best=p; } } } if(best) return [best[0],best[1]];
+  const gx=plSnap(x,grid), gy=plSnap(y,grid); let wb=null, wd=12;                                     // sinon : aimantation sur un mur voisin (12 cm)
+  for(const r of plS().rooms){ if(r.id===skipRoom) continue; for(const w of plWalls(r.pts)){ if(w.len<1) continue; const ux=(w.b[0]-w.a[0])/w.len, uy=(w.b[1]-w.a[1])/w.len; const t=Math.max(0,Math.min(w.len,(gx-w.a[0])*ux+(gy-w.a[1])*uy)); const px=w.a[0]+ux*t, py=w.a[1]+uy*t, d=Math.hypot(px-x,py-y); if(d<wd){ wd=d; wb=[Math.round(px*10)/10,Math.round(py*10)/10]; } } }
+  return wb||[gx,gy]; }
 
 /* ---- géométrie pure ---- */
 function plArea(pts){ let a=0; for(let i=0;i<pts.length;i++){ const [x1,y1]=pts[i],[x2,y2]=pts[(i+1)%pts.length]; a+=x1*y2-x2*y1; } return Math.abs(a)/2; }           // cm²
@@ -3003,7 +3012,7 @@ window.plDelPlan=async id=>{ const p=_plList.find(x=>x.id===id); if(!p) return; 
   catch(e){ $('#pl-list').insertAdjacentHTML('afterbegin','<div class="msg err">Suppression impossible (pas de réseau ?). Réessayez.</div>'); return; }
   plLocalPut(p.lid||p.id,null); plLocalPut(p.id,null); viewPlans(); };
 window.plOpen=id=>{ PL=plNew(); _plUndo=[]; _plRedo=[]; const p=id&&_plList.find(x=>x.id===id);
-  if(p){ PL.id=p._local&&String(p.id).startsWith('local-')?null:p.id; PL.lid=p.lid||p.id; PL.dirty=!!p._local; PL.nom=p.nom||''; PL.client_id=p.client_id||''; const d=JSON.parse(JSON.stringify(p.data||{})); if(d.states&&d.states.actuel){ d.h=d.h||250; d.active=d.active||'actuel'; const a=d.states.actuel; a.openings=a.openings||[]; a.objects=a.objects||[];
+  if(p){ PL.id=p._local&&String(p.id).startsWith('local-')?null:p.id; PL.lid=p.lid||p.id; PL.dirty=!!p._local; PL.nom=p.nom||''; PL.client_id=p.client_id||''; const d=JSON.parse(JSON.stringify(p.data||{})); if(d.states&&d.states.actuel){ d.h=d.h||250; d.active=d.states[d.active]?d.active:'actuel'; if(d.states.projete){ const b=d.states.projete; b.rooms=b.rooms||[]; b.openings=b.openings||[]; b.objects=b.objects||[]; } const a=d.states.actuel; a.openings=a.openings||[]; a.objects=a.objects||[];
       a.rooms.forEach(r=>{ const cl=plClean(r.pts); if(cl.length!==r.pts.length&&cl.length>=3){ r.pts=cl; a.openings=a.openings.filter(o=>o.room!==r.id); PL.dirty=true; } }); PL.data=d; } }
   plEditor(); if(plS().rooms.length) plFit(); };
 
@@ -3014,20 +3023,22 @@ function plEditor(){
       <input class="inp" id="pl-nom" placeholder="Nom du plan (ex : Appartement Dupont)" value="${esc(PL.nom)}" oninput="PL.nom=this.value;plTouch()">
       <button class="btn sm" id="pl-save" onclick="plSave()">Enregistrer</button></div>
     <div class="pl-bar">
-      <button class="btn-mini" onclick="plAddRect()">▭ Pièce rectangulaire</button>
-      <button class="btn-mini" id="pl-tool-draw" onclick="plTool('draw')">✏️ Dessiner une pièce</button>
-      <button class="btn-mini" id="pl-tool-door" onclick="plTool('door')">🚪 Porte</button>
-      <button class="btn-mini" id="pl-tool-window" onclick="plTool('window')">🪟 Fenêtre</button>
-      <span class="pl-br"></span><button class="btn-mini" onclick="plUndo()">Annuler</button><button class="btn-mini" onclick="plRedo()">Rétablir</button><span class="pl-vw"><button id="pl-v2" class="on" onclick="plView('2d')">2D</button><button id="pl-v3" onclick="plView('3d')">3D</button></span><span class="pl-status" id="pl-status"></span>
-      <span class="pl-sp"></span>
-      <label class="pl-h">Hauteur sous plafond <input class="inp" id="pl-h" inputmode="decimal" value="${plM(PL.data.h)}" onchange="plSetH(this.value)"> m</label>
+      <span class="pl-vw pl-etat"><button id="pl-e-actuel" onclick="plEtat('actuel')"><i class="dot r"></i>Existant</button><button id="pl-e-projete" onclick="plEtat('projete')"><i class="dot g"></i>Projeté</button></span>
+      <button class="btn-mini" onclick="plAddRect()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>Pièce</button>
+      <button class="btn-mini" id="pl-tool-draw" onclick="plTool('draw')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16l-1 4zM14 7l3 3"/></svg>Dessiner</button>
+      <button class="btn-mini" id="pl-tool-door" onclick="plTool('door')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4h12v17M3 21h18"/><circle cx="14.5" cy="13" r=".9" fill="currentColor"/></svg>Porte</button>
+      <button class="btn-mini" id="pl-tool-window" onclick="plTool('window')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/></svg>Fenêtre</button>
+      <button class="btn-mini" onclick="plUndo()" aria-label="Annuler"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 010 10h-2"/></svg>Annuler</button><button class="btn-mini" onclick="plRedo()" aria-label="Rétablir"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a5 5 0 000 10h2"/></svg>Rétablir</button>
+      <span class="pl-vw"><button id="pl-v2" class="on" onclick="plView('2d')">2D</button><button id="pl-v3" onclick="plView('3d')">3D</button></span>
+      <label class="pl-h">Hauteur <input class="inp" id="pl-h" inputmode="decimal" value="${plM(PL.data.h)}" onchange="plSetH(this.value)"> m</label>
     </div>
+    <div class="pl-status" id="pl-status"></div>
     <div id="pl-sel"></div><div id="pl-msg"></div>
     <div class="pl-stage"><svg id="pl-svg" xmlns="http://www.w3.org/2000/svg"></svg><svg id="pl-3d" xmlns="http://www.w3.org/2000/svg" style="display:none"></svg>
       <div class="pl-zoom" id="pl-zoom2"><button onclick="plZoom(.8)">＋</button><button onclick="plZoom(1.25)">－</button><button onclick="plFit()" title="Recentrer" style="font-size:11px;width:auto;padding:0 10px">Recentrer</button></div>
-      <button class="pl-fs" id="pl-fs" onclick="plFull()" aria-label="Plein écran">⛶ Plein écran</button>
+      <button class="pl-fs" id="pl-fs" onclick="plFull()" aria-label="Plein écran"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Plein écran</span></button>
       <div class="pl-hint" id="pl-hint"></div></div>
-    <div id="pl-quant"></div><div id="pl-devis"></div></div>`;
+    <div id="pl-quant"></div><div id="pl-diff"></div><div id="pl-devis"></div></div>`;
   plBind(); pl3dBind(); plDraw();
 }
 window.plBack=async()=>{ clearTimeout(_plT1); clearTimeout(_plT2); if(PL&&PL.dirty&&plS().rooms.length){ plLocalPut(PL.lid||(PL.lid=PL.id||('local-'+plId())),{id:PL.id,nom:PL.nom,client_id:PL.client_id,data:PL.data,updated_at:new Date().toISOString()}); await plSave(true); } go('plans'); };
@@ -3079,9 +3090,11 @@ function plDraw(keepSel){
   st.openings.forEach(o=>{ const r=st.rooms.find(x=>x.id===o.room); if(!r) return; const w=plWalls(r.pts)[o.wall]; if(!w) return; const ux=(w.b[0]-w.a[0])/w.len, uy=(w.b[1]-w.a[1])/w.len;
     const x1=w.a[0]+ux*o.pos, y1=w.a[1]+uy*o.pos, x2=x1+ux*o.w, y2=y1+uy*o.w, on=PL.sel&&PL.sel.t==='open'&&PL.sel.id===o.id;
     h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="op ${o.type}${on?' on':''}" style="stroke-width:${k*(o.type==='door'?2.2:1.6)}"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hit" data-open="${o.id}" style="stroke-width:${k*8}"/>`; });
+  if(PL.data.active==='projete'){ const d=plDiff(); if(d){ d.demo.forEach(w=>{ h+=`<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="df demo" style="stroke-width:${k*1.3};stroke-dasharray:${k*2} ${k*1.6}"/>`; }); d.neuf.forEach(w=>{ h+=`<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="df neuf" style="stroke-width:${k*1.7}"/>`; }); } }
   if(PL.tool==='draw'&&PL.draft.length){ h+=`<polyline points="${PL.draft.map(p=>p.join(',')).join(' ')}" class="dr" style="stroke-width:${k}"/>`; PL.draft.forEach((p,i)=>{ h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${k*(i?1.3:2.2)}" class="dv${i?'':' first'}"/>`; if(i){ const a=PL.draft[i-1], L=Math.hypot(p[0]-a[0],p[1]-a[1]), vert=Math.abs(p[0]-a[0])<Math.abs(p[1]-a[1]); h+=`<text x="${(a[0]+p[0])/2+(vert?k*6:0)}" y="${(a[1]+p[1])/2-(vert?0:k*3.4)}" class="dim" style="font-size:${k*3.6}px">${plM(L)}</text>`; } }); }
   svg.innerHTML=h;
   ['draw','door','window'].forEach(t=>{ const tb=$('#pl-tool-'+t); if(tb) tb.classList.toggle('on',PL.tool===t); });
+  ['actuel','projete'].forEach(e=>{ const eb=$('#pl-e-'+e); if(eb) eb.classList.toggle('on',PL.data.active===e); });
   const nd=PL.draft.length; $('#pl-hint').textContent=(PL.tool==='door'||PL.tool==='window')?(st.rooms.length?`Touchez le mur où poser la ${PL.tool==='door'?'porte':'fenêtre'}.`:'Dessinez d\'abord une pièce.'):PL.tool==='draw'?(nd===0?'Faites le tour de la pièce : touchez chaque angle, l\'un après l\'autre.':nd<3?`${nd} angle${nd>1?'s':''} posé${nd>1?'s':''}. Continuez le tour de la pièce.`:`${nd} angles posés. Continuez, ou fermez la pièce.`):(st.rooms.length?'':'Ajoutez une pièce pour commencer.');
   if(!keepSel) plSelPanel(); plQuantPanel();
 }
@@ -3090,16 +3103,16 @@ function plSelPanel(){ const el=$('#pl-sel'); if(!el) return; const s=PL.sel, st
   if(PL.tool==='door'||PL.tool==='window'){ el.innerHTML=`<div class="pl-card"><b>${PLAN_DEF[PL.tool].lbl}</b><span class="muted">Touchez un mur sur le plan. Vous pourrez ensuite la faire glisser et changer sa largeur.</span><button class="btn-mini" onclick="plTool('${PL.tool}')">Arrêter</button></div>`; return; }
   if(!s){ el.innerHTML=''; return; }
   if(s.t==='room'){ const r=st.rooms.find(x=>x.id===s.id); if(!r) return; el.innerHTML=`<div class="pl-card"><b>Pièce</b><input class="inp" value="${esc(r.nom)}" oninput="plRename(this.value)" placeholder="Nom de la pièce">${!plIsOrtho(r.pts,0.6)&&plIsOrtho(r.pts,20)?'<button class="btn-mini" onclick="plSquare()">📐 Mettre d\'équerre</button>':''}<span class="muted">Touchez un mur pour changer sa longueur ou y poser une porte.</span><button class="btn-mini danger" onclick="plDelRoom()">Supprimer</button></div>`; }
-  else if(s.t==='wall'){ const r=st.rooms.find(x=>x.id===s.id), w=r&&plWalls(r.pts)[s.wall]; if(!w) return; el.innerHTML=`<div class="pl-card"><b>Mur</b><label>Longueur <input class="inp" inputmode="decimal" value="${plM(w.len)}" onchange="plWallLen(this.value)" onfocus="this.select()"> m</label><span class="muted" style="flex:0 1 auto">4,20 ou 420</span><button class="btn-mini" onclick="plAddOpen('door')">🚪 Porte</button><button class="btn-mini" onclick="plAddOpen('window')">🪟 Fenêtre</button></div>`; }
+  else if(s.t==='wall'){ const r=st.rooms.find(x=>x.id===s.id), w=r&&plWalls(r.pts)[s.wall]; if(!w) return; el.innerHTML=`<div class="pl-card"><b>Mur</b><label>Longueur <input class="inp" inputmode="decimal" value="${plM(w.len)}" onchange="plWallLen(this.value)" onfocus="this.select()"> m</label><span class="muted" style="flex:0 1 auto">4,20 ou 420</span><button class="btn-mini" onclick="plAddOpen('door')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4h12v17M3 21h18"/><circle cx="14.5" cy="13" r=".9" fill="currentColor"/></svg>Porte</button><button class="btn-mini" onclick="plAddOpen('window')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/></svg>Fenêtre</button></div>`; }
   else if(s.t==='open'){ const o=st.openings.find(x=>x.id===s.id); if(!o) return; el.innerHTML=`<div class="pl-card"><b>${PLAN_DEF[o.type].lbl}</b><label>Largeur <input class="inp" inputmode="decimal" value="${plM(o.w)}" onchange="plOpenSet('w',this.value)"> m</label><label>Hauteur <input class="inp" inputmode="decimal" value="${plM(o.h)}" onchange="plOpenSet('h',this.value)"> m</label><span class="muted">Faites-la glisser le long du mur.</span><button class="btn-mini danger" onclick="plDelOpen()">Supprimer</button></div>`; }
 }
-function plQuantPanel(){ const el=$('#pl-quant'); if(!el) return; const st=plS(); if(!st.rooms.length){ el.innerHTML=''; return; } const f=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}); const t=plTotals();
+function plQuantPanel(){ const el=$('#pl-quant'); if(!el) return; const df=$('#pl-diff'); if(df) df.innerHTML=plDiffPanel(); const st=plS(); if(!st.rooms.length){ el.innerHTML=''; return; } const f=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}); const t=plTotals();
   el.innerHTML=`<div class="pl-q"><h3>Quantités calculées</h3><div class="pl-qwrap"><table><thead><tr><th>Pièce</th><th>Sol</th><th>Plafond</th><th>Murs</th><th>Plinthes</th><th>Portes</th><th>Fenêtres</th></tr></thead><tbody>
     ${st.rooms.map(r=>{ const q=plQuant(r,st.openings,PL.data.h); return `<tr><td>${esc(r.nom)}</td><td>${f(q.sol)} m²</td><td>${f(q.plafond)} m²</td><td>${f(q.murs)} m²</td><td>${f(q.plinthes)} ml</td><td>${q.portes}</td><td>${q.fenetres}</td></tr>`; }).join('')}
     </tbody><tfoot><tr><td>Total</td><td>${f(t.sol)} m²</td><td>${f(t.plafond)} m²</td><td>${f(t.murs)} m²</td><td>${f(t.plinthes)} ml</td><td>${t.portes}</td><td>${t.fenetres}</td></tr></tfoot></table></div>
     <div class="pl-qcards">${st.rooms.map(r=>({n:r.nom,q:plQuant(r,st.openings,PL.data.h)})).concat(st.rooms.length>1?[{n:'Total',q:t,tot:1}]:[]).map(x=>`<div class="pl-qc${x.tot?' tot':''}"><b>${esc(x.n)}</b><div class="g"><span><i>Sol</i>${f(x.q.sol)} m²</span><span><i>Plafond</i>${f(x.q.plafond)} m²</span><span><i>Murs</i>${f(x.q.murs)} m²</span><span><i>Plinthes</i>${f(x.q.plinthes)} ml</span><span><i>Portes</i>${x.q.portes}</span><span><i>Fenêtres</i>${x.q.fenetres}</span></div></div>`).join('')}</div>
     <p class="muted">Murs : périmètre × hauteur (${plM(PL.data.h)} m), portes et fenêtres déduites. Plinthes : périmètre moins la largeur des portes.</p>
-    <button class="btn block" style="margin-top:14px" onclick="plToDevis()">✨ Créer le devis à partir du plan</button></div>`; }
+    <button class="btn block" style="margin-top:14px" onclick="plToDevis()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16z"/></svg>Créer le devis à partir du plan</button></div>`; }
 
 /* ---- interactions (souris et tactile) ---- */
 function plBind(){ const svg=$('#pl-svg'); const ptrs=new Map(); let drag=null, pinch=null, moved=false;
@@ -3147,8 +3160,37 @@ function plBind(){ const svg=$('#pl-svg'); const ptrs=new Map(); let drag=null, 
   svg.addEventListener('wheel',e=>{ e.preventDefault(); plZoom(e.deltaY>0?1.12:.89); },{passive:false});
 }
 
+/* ---- état existant / état projeté ---- */
+// Le projeté part d'une copie de l'existant (mêmes identifiants : on sait ensuite ce qui a été gardé, déposé ou ajouté).
+window.plEtat=e=>{ if(PL.data.active===e) return; if(e==='projete'&&!PL.data.states.projete){ if(!PL.data.states.actuel.rooms.length){ $('#pl-msg').innerHTML='<div class="msg err">Dessinez d\'abord l\'état existant.</div>'; return; } plPush(); PL.data.states.projete=JSON.parse(JSON.stringify(PL.data.states.actuel)); plTouch(); }
+  PL.data.active=e; PL.sel=null; PL.draft=[]; PL.tool='select'; plDraw(); };
+window.plEtatReset=()=>{ if(!confirm('Repartir de l\'état existant ? Les modifications du projeté seront perdues.')) return; plPush(); PL.data.states.projete=JSON.parse(JSON.stringify(PL.data.states.actuel)); PL.sel=null; plTouch(); plDraw(); };
+// Morceaux du segment s qui ne sont couverts par aucun segment de la liste (même droite à 4 cm près)
+function plSegMinus(s,others){ const L=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]); if(L<1) return []; const ux=(s.b[0]-s.a[0])/L, uy=(s.b[1]-s.a[1])/L, cov=[];
+  for(const o of others){ const d=p=>Math.abs((p[0]-s.a[0])*uy-(p[1]-s.a[1])*ux); if(d(o.a)>4||d(o.b)>4) continue; let t0=(o.a[0]-s.a[0])*ux+(o.a[1]-s.a[1])*uy, t1=(o.b[0]-s.a[0])*ux+(o.b[1]-s.a[1])*uy; if(t0>t1) [t0,t1]=[t1,t0]; t0=Math.max(0,t0); t1=Math.min(L,t1); if(t1-t0>1) cov.push([t0,t1]); }
+  cov.sort((p,q)=>p[0]-q[0]); const out=[]; let c=0; for(const [t0,t1] of cov){ if(t0-c>5) out.push([c,t0]); c=Math.max(c,t1); } if(L-c>5) out.push([c,L]);
+  return out.map(([t0,t1])=>({a:[s.a[0]+ux*t0,s.a[1]+uy*t0],b:[s.a[0]+ux*t1,s.a[1]+uy*t1],len:t1-t0})); }
+// Murs d'un état, sans compter deux fois une cloison commune à deux pièces
+function plStateWalls(st){ const kept=[]; st.rooms.forEach(r=>plWalls(r.pts).forEach(w=>{ plSegMinus(w,kept).forEach(p=>kept.push(p)); })); return kept; }
+function plDiff(){ const A=PL.data.states.actuel, B=PL.data.states.projete; if(!B) return null; const h=PL.data.h, wa=plStateWalls(A), wb=plStateWalls(B), r2=v=>Math.round(v*100)/100;
+  const demo=wa.flatMap(w=>plSegMinus(w,wb)), neuf=wb.flatMap(w=>plSegMinus(w,wa)); const ml=l=>l.reduce((s,p)=>s+p.len,0);
+  const ids=st=>new Set(st.openings.filter(o=>st.rooms.some(r=>r.id===o.room)).map(o=>o.type+':'+o.id)), ia=ids(A), ib=ids(B), cnt=(x,y,t)=>[...x].filter(k=>k.startsWith(t)&&!y.has(k)).length;
+  const sol=st=>st.rooms.reduce((s,r)=>s+plArea(r.pts),0)/1e4;
+  return { demo, neuf, demo_ml:r2(ml(demo)/100), demo_m2:r2(ml(demo)*h/1e4), neuf_ml:r2(ml(neuf)/100), neuf_m2:r2(ml(neuf)*h/1e4),
+    portes_dep:cnt(ia,ib,'door'), portes_pose:cnt(ib,ia,'door'), fen_dep:cnt(ia,ib,'window'), fen_pose:cnt(ib,ia,'window'), sol_avant:r2(sol(A)), sol_apres:r2(sol(B)) }; }
+function plDiffPanel(){ const d=plDiff(); if(!d||PL.data.active!=='projete') return ''; const f=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const rows=[['Démolition de murs / cloisons',d.demo_m2>0?`${f(d.demo_m2)} m² · ${f(d.demo_ml)} ml`:'',1],['Murs / cloisons à créer',d.neuf_m2>0?`${f(d.neuf_m2)} m² · ${f(d.neuf_ml)} ml`:'',2],['Portes à déposer',d.portes_dep||'',1],['Portes à poser',d.portes_pose||'',2],['Fenêtres à déposer',d.fen_dep||'',1],['Fenêtres à poser',d.fen_pose||'',2]].filter(r=>r[1]!=='');
+  return `<div class="pl-q pl-diff"><h3>Travaux entre l'existant et le projeté</h3>${rows.length?rows.map(r=>`<div class="row"><span><i class="dot ${r[2]===1?'r':'g'}"></i>${r[0]}</span><b>${r[1]}</b></div>`).join(''):'<p class="muted" style="margin:0">Aucune différence pour l\'instant : modifiez le plan projeté (déplacez un mur, ajoutez une pièce, une porte…).</p>'}
+    <p class="muted">Surface au sol : ${f(d.sol_avant)} m² avant, ${f(d.sol_apres)} m² après. Calcul géométrique : vérifiez sur place les murs porteurs avant toute démolition.</p>
+    <button class="btn-mini" onclick="plEtatReset()">Repartir de l'existant</button></div>`; }
+
 /* ---- du plan au devis ---- */
 const PL_WORKS=[ {k:'murs',lbl:'Peinture murs',u:'m²'}, {k:'plafond',lbl:'Peinture plafond',u:'m²'}, {k:'sol',lbl:'Revêtement de sol',u:'m²'}, {k:'plinthes',lbl:'Plinthes',u:'ml'}, {k:'portes',lbl:'Portes',u:'u'}, {k:'fenetres',lbl:'Fenêtres',u:'u'} ];
+let _plDvW=[];
+// Postes proposés : quantités de l'état affiché ; en « projeté », les travaux de transformation passent en tête
+function plWorks(){ const t=plTotals(), base=PL_WORKS.map(w=>({lbl:w.lbl,u:w.u,qty:t[w.k],on:['murs','plafond','sol','plinthes'].includes(w.k)&&t[w.k]>0})); const d=PL.data.active==='projete'?plDiff():null; if(!d) return base;
+  const x=[['Démolition de murs et cloisons','m²',d.demo_m2],['Création de cloisons','m²',d.neuf_m2],['Dépose de portes','u',d.portes_dep],['Fourniture et pose de portes','u',d.portes_pose],['Dépose de fenêtres','u',d.fen_dep],['Fourniture et pose de fenêtres','u',d.fen_pose]].filter(r=>r[2]>0).map(r=>({lbl:r[0],u:r[1],qty:r[2],on:true}));
+  return x.concat(base.filter(b=>!((b.lbl==='Portes'||b.lbl==='Fenêtres')&&x.length))); }
 const plUnit=u=>{ const k=String(u||'').toLowerCase().replace('m2','m²').trim(); return ({'m':'ml','unité':'u','unite':'u','pièce':'u','piece':'u'})[k]||k; };
 // Prix de la bibliothèque de l'entreprise : même travail et même unité -> appliqué ; travail proche -> proposé
 function plPrice(designation,unit){ const key=workKeyJS(designation), A=new Set(key.split(' ')); let hit=null; const opts=[];
@@ -3158,23 +3200,23 @@ function plPrice(designation,unit){ const key=workKeyJS(designation), A=new Set(
 function plDevisLines(sel){ const t=plTotals(), rooms=plS().rooms.map(r=>r.nom).join(', ');
   return sel.filter(s=>+s.qty>0).map(s=>{ const p=plPrice(s.lbl,s.u), q=Math.round(+s.qty*100)/100;
     return { categorie:s.lbl, description:rooms, quantite:q, unite:s.u, prix_unitaire:p.prix??'', montant:p.prix!=null?Math.round(q*p.prix*100)/100:'', src:p.prix!=null?'biblio':'todo', library_ref:p.ref, options:p.options, origin:'plan' }; }); }
-window.plToDevis=()=>{ const t=plTotals(), el=$('#pl-devis'); if(!el) return; if(el.innerHTML){ el.innerHTML=''; return; }
+window.plToDevis=()=>{ const el=$('#pl-devis'); if(!el) return; if(el.innerHTML){ el.innerHTML=''; return; } _plDvW=plWorks();
   el.innerHTML=`<div class="pl-dv"><b>Quels travaux mettre dans le devis ?</b><p class="muted">Cochez les postes, corrigez le nom ou la quantité si besoin. Les prix viennent de votre bibliothèque.</p>
-    ${PL_WORKS.map((w,i)=>{ const p=plPrice(w.lbl,w.u), on=(w.k==='murs'||w.k==='plafond'||w.k==='sol'||w.k==='plinthes')&&t[w.k]>0;
-      return `<div class="pl-dv-row"><input type="checkbox" id="pl-dv-c${i}" ${on?'checked':''}><input class="inp" id="pl-dv-n${i}" value="${esc(w.lbl)}" oninput="plDvPrice(${i})"><input class="inp q" id="pl-dv-q${i}" inputmode="decimal" value="${String(t[w.k]).replace('.',',')}"><span class="u">${w.u}</span><span class="pr" id="pl-dv-p${i}">${p.prix!=null?'📚 '+eur(p.prix):'prix à saisir'}</span></div>`; }).join('')}
+    ${_plDvW.map((w,i)=>{ const p=plPrice(w.lbl,w.u), on=w.on;
+      return `<div class="pl-dv-row"><input type="checkbox" id="pl-dv-c${i}" ${on?'checked':''}><input class="inp" id="pl-dv-n${i}" value="${esc(w.lbl)}" oninput="plDvPrice(${i})"><input class="inp q" id="pl-dv-q${i}" inputmode="decimal" value="${String(w.qty).replace('.',',')}"><span class="u">${w.u}</span><span class="pr" id="pl-dv-p${i}">${p.prix!=null?'📚 '+eur(p.prix):'prix à saisir'}</span></div>`; }).join('')}
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn" onclick="plDevisGo()">Créer le devis</button><button class="btn ghost sm" onclick="plToDevis()">Fermer</button></div></div>`; };
-window.plDvPrice=i=>{ const p=plPrice($('#pl-dv-n'+i).value,PL_WORKS[i].u), el=$('#pl-dv-p'+i); if(el) el.textContent=p.prix!=null?'📚 '+eur(p.prix):'prix à saisir'; };
-window.plDevisGo=async()=>{ const sel=PL_WORKS.map((w,i)=>({on:$('#pl-dv-c'+i).checked,lbl:($('#pl-dv-n'+i).value||'').trim()||w.lbl,u:w.u,qty:plNum($('#pl-dv-q'+i).value)||0})).filter(s=>s.on&&s.qty>0);
+window.plDvPrice=i=>{ const p=plPrice($('#pl-dv-n'+i).value,_plDvW[i].u), el=$('#pl-dv-p'+i); if(el) el.textContent=p.prix!=null?'📚 '+eur(p.prix):'prix à saisir'; };
+window.plDevisGo=async()=>{ const sel=_plDvW.map((w,i)=>({on:$('#pl-dv-c'+i).checked,lbl:($('#pl-dv-n'+i).value||'').trim()||w.lbl,u:w.u,qty:plNum($('#pl-dv-q'+i).value)||0})).filter(s=>s.on&&s.qty>0);
   if(!sel.length){ $('#pl-msg').innerHTML='<div class="msg err">Cochez au moins un poste avec une quantité.</div>'; return; }
   const lines=plDevisLines(sel), nom=(PL.nom||'').trim(), client=PL.client_id||'';
   clearTimeout(_plT1); clearTimeout(_plT2); if(PL.dirty) await plSave(true);     // le plan est gardé avant de passer au devis
-  _aiDraft=null; _aiExtra=[]; applyAILines(lines, nom?('Relevé : '+nom):''); if(client) ED.client_id=client; };
+  _aiDraft=null; _aiExtra=[]; applyAILines(lines, (nom?('Relevé : '+nom):'')+(PL.data.active==='projete'?(nom?' — ':'')+'état projeté':'')); if(client) ED.client_id=client; };
 
 window.plFull=on=>{ const st=document.querySelector('.pl-stage'); if(!st) return; const f=on===undefined?!st.classList.contains('full'):!!on; if(f===st.classList.contains('full')) return;
   // la scène est sortie de la page le temps du plein écran (sinon un conteneur parent la limite), puis remise à sa place
   if(f){ const ph=document.createElement('div'); ph.id='pl-stage-ph'; st.before(ph); document.body.appendChild(st); } else { const ph=$('#pl-stage-ph'); if(ph){ ph.replaceWith(st); } }
   st.classList.toggle('full',f); document.body.classList.toggle('pl-fullon',f);
-  $('#pl-fs').textContent=f?'✕ Fermer':'⛶ Plein écran'; if(PL.view==='3d') pl3dDraw(); else { plDraw(); if(plS().rooms.length&&PL.tool!=='draw') plFit(); } };
+  $('#pl-fs span').textContent=f?'Fermer':'Plein écran'; if(PL.view==='3d') pl3dDraw(); else { plDraw(); if(plS().rooms.length&&PL.tool!=='draw') plFit(); } };
 /* ---- vue 3D (dessin SVG, sans bibliothèque externe : fonctionne aussi hors ligne) ---- */
 const PL3={az:35,el:32,zoom:1};
 window.plView=v=>{ if((PL.view||'2d')===v) return; PL.view=v; PL.tool='select'; PL.draft=[]; PL.sel=null; const s2=$('#pl-svg'), s3=$('#pl-3d'); s2.style.display=v==='3d'?'none':''; s3.style.display=v==='3d'?'':'none';
@@ -3639,7 +3681,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-25-2130';
+const BATIX_VERSION='2026-12-25-2230';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();

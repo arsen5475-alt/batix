@@ -77,6 +77,28 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     const az0 = PL3.az; PL3.az = (PL3.az + 180) % 360; const F2 = pl3dFaces().filter(f => f.t === 'wall'); o.flip = F2.filter(w => w.front).length; PL3.az = az0; plView('2d'); o.back2d = document.getElementById('pl-svg').style.display !== 'none'; return o; });
   assert.equal(v3.floors, 1); assert.equal(v3.walls, 6); assert.equal(v3.doors, 1); assert.equal(v3.front + v3.back, 6); assert.ok(v3.front >= 2 && v3.back >= 2); assert.equal(v3.flip, v3.back);
   assert.equal(v3.first, 'floor'); assert.ok(v3.order); assert.ok(v3.polys >= v3.n); assert.ok(v3.shown && v3.back2d);
+  // existant / projeté : on abat la cloison entre deux pièces, on ajoute une porte -> démolition et pose calculées, l'existant ne bouge pas
+  const df = await p.evaluate(() => { const keep = JSON.stringify(PL.data), act = PL.data.active;
+    PL.data = { v: 1, h: 250, active: 'actuel', states: { actuel: { objects: [], rooms: [{ id: 'a', nom: 'Séjour', pts: [[0, 0], [400, 0], [400, 300], [0, 300]] }, { id: 'b', nom: 'Chambre', pts: [[400, 0], [700, 0], [700, 300], [400, 300]] }], openings: [{ id: 'd1', room: 'a', wall: 1, type: 'door', w: 80, h: 204, pos: 100 }, { id: 'w1', room: 'a', wall: 0, type: 'window', w: 120, h: 120, pos: 100 }] } } };
+    const walls0 = plStateWalls(PL.data.states.actuel).reduce((s, w) => s + w.len, 0);
+    plEtat('projete'); const same = plDiff(); const B = PL.data.states.projete;
+    B.rooms = [{ id: 'a', nom: 'Pièce de vie', pts: [[0, 0], [700, 0], [700, 300], [0, 300]] }]; B.openings = [{ id: 'w1', room: 'a', wall: 0, type: 'window', w: 120, h: 120, pos: 100 }, { id: 'n1', room: 'a', wall: 2, type: 'door', w: 90, h: 204, pos: 50 }];
+    plDraw(); const d = plDiff(), works = plWorks().map(w => [w.lbl, w.u, w.qty, w.on]);
+    const o = { walls0, same: [same.demo_ml, same.neuf_ml, same.portes_dep, same.portes_pose], d: [d.demo_ml, d.demo_m2, d.neuf_ml, d.portes_dep, d.portes_pose, d.fen_dep, d.fen_pose, d.sol_avant, d.sol_apres], works,
+      red: document.querySelectorAll('#pl-svg .df.demo').length, green: document.querySelectorAll('#pl-svg .df.neuf').length, panel: document.getElementById('pl-diff').textContent, on: document.getElementById('pl-e-projete').classList.contains('on') };
+    B.rooms.push({ id: 'c', nom: 'Bureau', pts: [[500, 0], [700, 0], [700, 150], [500, 150]] }); const d2 = plDiff(); o.d2 = [d2.demo_ml, d2.neuf_ml, d2.neuf_m2];
+    plEtat('actuel'); o.exist = [plS().rooms.length, plS().openings.length, document.getElementById('pl-diff').innerHTML, document.querySelectorAll('#pl-svg .df').length];
+    // aimant : un point à 7 cm d'un mur voisin s'y colle ; à 40 cm il reste sur la grille
+    o.snap = [plSnapPt(407, 152, 'b'), plSnapPt(440, 152, 'b'), plSnapPt(396, 4, 'b')];
+    PL.data = JSON.parse(keep); PL.data.active = act; plDraw(); return o; });
+  assert.equal(df.walls0, 2300);                                         // 1400 + 1000 - cloison commune comptée une seule fois (300) ... = 2300
+  assert.deepEqual(df.same, [0, 0, 0, 0]);
+  assert.deepEqual(df.d, [3, 7.5, 0, 1, 1, 0, 0, 21, 21]);              // cloison de 3 m × 2,50 m ; porte de la cloison déposée, une porte neuve
+  assert.deepEqual(df.works.slice(0, 3), [['Démolition de murs et cloisons', 'm²', 7.5, true], ['Dépose de portes', 'u', 1, true], ['Fourniture et pose de portes', 'u', 1, true]]);
+  assert.ok(!df.works.some(w => w[0] === 'Portes')); assert.equal(df.red, 1); assert.equal(df.green, 0); assert.ok(/Démolition/.test(df.panel) && df.on);
+  assert.deepEqual(df.d2, [3, 3.5, 8.75]);                                // bureau 2 × 1,5 m dans l'angle : 2 + 1,5 m de cloisons neuves
+  assert.deepEqual(df.exist, [2, 2, '', 0]);
+  assert.deepEqual(df.snap, [[400, 150], [440, 150], [400, 0]]);
   // plein écran : la scène couvre tout l'écran, puis revient à sa place
   const fs = await p.evaluate(() => { plView('3d'); plFull(); const st = document.querySelector('.pl-stage'), r = st.getBoundingClientRect(); const o = { cover: r.left === 0 && r.top === 0 && Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight, top: document.elementFromPoint(20, 20).closest('.pl-stage') === st, dims: document.querySelectorAll('#pl-3d .d3').length, wood: document.querySelectorAll('#pl-3d .fl').length };
     plFull(); o.back = document.querySelector('#pl-quant').previousElementSibling === st || !!st.parentElement.closest('#view'); o.n = document.querySelectorAll('.pl-stage').length; plView('2d'); return o; });
