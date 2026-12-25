@@ -55,6 +55,13 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   const cb = await p.evaluate(() => { const txt = document.getElementById('pl-sel').textContent, hint = document.getElementById('pl-hint').textContent, dims = [...document.querySelectorAll('#pl-svg text.dim')].map(e => e.textContent);
     plCloseDraft(); const r = plS().rooms[0]; const o = { txt, hint, dims, area: plArea(r.pts) / 1e4, n: r.pts.length, tool: PL.tool }; plUndo(); plUndo(); plFit(); return o; });
   assert.ok(/Fermer la pièce/.test(cb.txt) && /6 angles posés/.test(cb.hint)); assert.deepEqual(cb.dims, ['5,00', '2,00', '2,00', '2,00', '3,00']); assert.equal(cb.area, 16); assert.equal(cb.n, 6); assert.equal(cb.tool, 'select');
+  // boutons Porte / Fenêtre : on touche près d'un mur (doigt à 25 cm), l'ouverture se pose dessus
+  await p.evaluate(() => { plPush(); plTool('door'); });
+  const hintD = await p.evaluate(() => [document.getElementById('pl-hint').textContent, document.getElementById('pl-sel').textContent]);
+  await tap(250, 25); await p.evaluate(() => plTool('window')); await tap(20, 300);
+  const od = await p.evaluate(() => { const o = plS().openings.map(x => [x.type, x.wall, x.pos]); const t = plTotals(), tool = PL.tool, sel = document.getElementById('pl-sel').textContent; plUndo(); plUndo(); plUndo(); return { o, t, tool, sel, left: plS().openings.length }; });
+  assert.ok(/Touchez le mur où poser la porte/.test(hintD[0]) && /Porte/.test(hintD[1]));
+  assert.deepEqual(od.o, [['door', 0, 210], ['window', 5, 40]]); assert.equal(od.t.portes, 1); assert.equal(od.t.fenetres, 1); assert.equal(od.tool, 'select'); assert.ok(/Fenêtre/.test(od.sel) && /Largeur/.test(od.sel)); assert.equal(od.left, 0);
   // 3) mur : longueur en cm, porte ; annuler / rétablir
   await p.evaluate(() => { PL.sel = { t: 'wall', id: plS().rooms[0].id, wall: 0 }; plDraw(); plWallLen('600'); PL.sel = { t: 'wall', id: plS().rooms[0].id, wall: 0 }; plAddOpen('door'); });
   st = await p.evaluate(() => ({ t: plTotals(), n: plS().openings.length })); assert.equal(st.t.sol, 18); assert.equal(st.n, 1); assert.equal(st.t.plinthes, 19.17);
