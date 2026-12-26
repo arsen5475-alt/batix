@@ -180,15 +180,16 @@ textarea.inp{resize:vertical;min-height:64px}
 .pl-stage{position:relative;height:min(62vh,560px);border-radius:16px;border:1px solid var(--line);background:#f6f7fb;overflow:hidden;touch-action:none}
 #pl-svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 #pl-svg .g1{stroke:#e6e9f2}#pl-svg .g2{stroke:#cfd5e4}
-#pl-svg .rm{fill:rgba(255,106,43,.07);stroke:none;cursor:move}#pl-svg .rm.on{fill:rgba(255,106,43,.16)}
-#pl-svg .wl{stroke:#1c2540;stroke-linecap:square;pointer-events:none}#pl-svg .wl.on{stroke:#ff6a2b}
+#pl-svg .rm{fill:#fffdfa;stroke:none;cursor:move}#pl-svg .rm.on{fill:#ffe9dc}
+#pl-svg .wo{fill:none;stroke:#2a3350;stroke-linejoin:miter;stroke-miterlimit:6;pointer-events:none}
+#pl-svg .dl{stroke:#7b849c;fill:none;pointer-events:none}#pl-svg .og{fill:#fffdfa;stroke:none;pointer-events:none}
+#pl-svg .wl{stroke:#2a3350;stroke-linecap:square;pointer-events:none}#pl-svg .wl.on{stroke:#ff6a2b}
 #pl-svg .hit{stroke:transparent;cursor:pointer}
-#pl-svg .dim{paint-order:stroke;stroke:#fbeee9;stroke-width:.4em;stroke-linejoin:round;fill:#3d4660;font-weight:600;text-anchor:middle;dominant-baseline:middle;font-family:'Space Grotesk',sans-serif;pointer-events:none}
+#pl-svg .dim.in{fill:#6a7389}#pl-svg .dim{paint-order:stroke;stroke:#fff;stroke-width:.4em;stroke-linejoin:round;fill:#3d4660;font-weight:600;text-anchor:middle;dominant-baseline:middle;font-family:'Space Grotesk',sans-serif;pointer-events:none}
 #pl-svg .rn{fill:#1c2540;font-weight:700;text-anchor:middle;font-family:'Space Grotesk',sans-serif;pointer-events:none}
 #pl-svg .ra{fill:#ff6a2b;font-weight:600;text-anchor:middle;font-family:'Space Grotesk',sans-serif;pointer-events:none}
 #pl-svg .vx{fill:#fff;stroke:#ff6a2b;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab}
-#pl-svg .op{stroke-linecap:butt;pointer-events:none}#pl-svg .op.door{stroke:#fff;stroke-dasharray:none;outline:none}#pl-svg .op.window{stroke:#4d9bff}
-#pl-svg .op.door{stroke:#f6b26b}#pl-svg .op.on{stroke:#ff3d6e}
+#pl-svg .op{stroke-linecap:butt;pointer-events:none;fill:none}#pl-svg .op.door{stroke:#2a3350}#pl-svg .op.arc{stroke:#7b849c}#pl-svg .op.window{stroke:#2f7fd6;fill:#d9ecff}#pl-svg .op.on{stroke:#ff3d6e}
 #pl-svg .dr{fill:none;stroke:#ff6a2b;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}#pl-svg .dv{fill:#1c2540}#pl-svg .dv.first{fill:#ff6a2b}
 .pl-zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
 .pl-zoom button{width:38px;height:38px;border-radius:10px;border:1px solid #cfd5e4;background:#fff;color:#1c2540;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.12)}
@@ -3080,16 +3081,33 @@ function plDraw(keepSel){
   if(g10){ for(let x=Math.floor(v.x/10)*10;x<v.x+v.w;x+=10) g+=`<line x1="${x}" y1="${v.y}" x2="${x}" y2="${v.y+v.h}" class="g1"/>`; for(let y=Math.floor(v.y/10)*10;y<v.y+v.h;y+=10) g+=`<line x1="${v.x}" y1="${y}" x2="${v.x+v.w}" y2="${y}" class="g1"/>`; }
   for(let x=x0;x<v.x+v.w;x+=100) g+=`<line x1="${x}" y1="${v.y}" x2="${x}" y2="${v.y+v.h}" class="g2"/>`; for(let y=y0;y<v.y+v.h;y+=100) g+=`<line x1="${v.x}" y1="${y}" x2="${v.x+v.w}" y2="${y}" class="g2"/>`;
   let h=`<g style="stroke-width:${k*.12}">${g}</g>`;
+  // --- tracé « architecte » : murs extérieurs épais (20 cm), cloisons fines (7 cm), cotes à l'extérieur, portes avec débattement ---
+  const TW=Math.max(20,k*1.5), TP=Math.max(7,k*.7), allW=st.rooms.flatMap(r=>plWalls(r.pts).map(w=>({...w,room:r.id})));
+  const shared=(w,rid)=>{ const o=allW.filter(x=>x.room!==rid); if(!o.length) return false; return plSegMinus(w,o).reduce((s,p)=>s+p.len,0)<w.len-5; };
+  const outN=(w,c)=>{ const mx=(w.a[0]+w.b[0])/2,my=(w.a[1]+w.b[1])/2, nx=-(w.b[1]-w.a[1])/w.len, ny=(w.b[0]-w.a[0])/w.len; const o=((mx+nx*10-c[0])**2+(my+ny*10-c[1])**2)>((mx-c[0])**2+(my-c[1])**2)?1:-1; return [nx*o,ny*o,mx,my]; };
+  st.rooms.forEach(r=>{ h+=`<polygon points="${r.pts.map(p=>p.join(',')).join(' ')}" class="wo" style="stroke-width:${TW*2}"/>`; });                       // 1) épaisseur des murs, vers l'extérieur
+  st.rooms.forEach(r=>{ const sel=PL.sel&&PL.sel.id===r.id&&PL.sel.t!=='open'; h+=`<polygon points="${r.pts.map(p=>p.join(',')).join(' ')}" class="rm${sel?' on':''}" data-room="${r.id}"/>`; });   // 2) intérieur des pièces
+  const done=[];
   st.rooms.forEach(r=>{ const sel=PL.sel&&PL.sel.id===r.id&&PL.sel.t!=='open'; const c=plCentroid(r.pts), q=plQuant(r,st.openings,PL.data.h);
-    h+=`<polygon points="${r.pts.map(p=>p.join(',')).join(' ')}" class="rm${sel?' on':''}" data-room="${r.id}" style="stroke-width:${k*1.1}"/>`;
-    plWalls(r.pts).forEach(w=>{ const on=PL.sel&&PL.sel.t==='wall'&&PL.sel.id===r.id&&PL.sel.wall===w.i; const mx=(w.a[0]+w.b[0])/2,my=(w.a[1]+w.b[1])/2; const nx=-(w.b[1]-w.a[1])/w.len, ny=(w.b[0]-w.a[0])/w.len; const out=((mx+nx*10-c[0])**2+(my+ny*10-c[1])**2)>((mx-c[0])**2+(my-c[1])**2)?1:-1;
-      h+=`<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="wl${on?' on':''}" style="stroke-width:${k*(on?2:1.1)}"/><line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="hit" data-room="${r.id}" data-wall="${w.i}" style="stroke-width:${k*7}"/>`;
-      h+=`<text x="${mx-nx*out*k*(2.6+3.4*Math.abs(nx))}" y="${my-ny*out*k*3.3}" class="dim" style="font-size:${k*3.5}px">${plM(w.len)}</text>`; });
-    h+=`<text x="${c[0]}" y="${c[1]-k*1.2}" class="rn" style="font-size:${k*4.2}px">${esc(r.nom)}</text><text x="${c[0]}" y="${c[1]+k*3.8}" class="ra" style="font-size:${k*3.6}px">${q.sol.toLocaleString('fr-FR')} m²</text>`;
+    plWalls(r.pts).forEach(w=>{ if(w.len<1) return; const on=PL.sel&&PL.sel.t==='wall'&&PL.sel.id===r.id&&PL.sel.wall===w.i; const [nx,ny,mx,my]=outN(w,c), sh=shared(w,r.id);
+      h+=`<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="wl${on?' on':''}" style="stroke-width:${on?Math.max(TP,k*1.6):TP}"/><line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="hit" data-room="${r.id}" data-wall="${w.i}" style="stroke-width:${k*7}"/>`;
+      let ang=Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI; if(ang>89.9) ang-=180; if(ang<-90.1) ang+=180; const fs=k*3.1;
+      if(sh){ // cloison commune : cote à l'intérieur, une seule fois quand les deux pièces ont exactement le même mur
+        const key=[Math.round(mx/3),Math.round(my/3),Math.round(w.len/3)].join(':'); if(done.includes(key)) return; done.push(key);
+        const tx=mx-nx*(TP/2+k*2.6), ty=my-ny*(TP/2+k*2.6); h+=`<text x="${tx}" y="${ty}" transform="rotate(${ang} ${tx} ${ty})" class="dim in" style="font-size:${fs*.92}px">${plM(w.len)}</text>`; }
+      else { const d=TW+k*4.2, ax=w.a[0]+nx*d, ay=w.a[1]+ny*d, bx=w.b[0]+nx*d, by=w.b[1]+ny*d, t=k*1.1;                 // cote extérieure : ligne, deux repères, texte
+        h+=`<path d="M${ax} ${ay}L${bx} ${by}M${ax-nx*t} ${ay-ny*t}L${ax+nx*t} ${ay+ny*t}M${bx-nx*t} ${by-ny*t}L${bx+nx*t} ${by+ny*t}" class="dl" style="stroke-width:${k*.22}"/>`;
+        const tx=mx+nx*(d+k*2.4), ty=my+ny*(d+k*2.4); h+=`<text x="${tx}" y="${ty}" transform="rotate(${ang} ${tx} ${ty})" class="dim" style="font-size:${fs}px">${plM(w.len)}</text>`; } });
+    h+=`<text x="${c[0]}" y="${c[1]-k*1.2}" class="rn" style="font-size:${k*4}px">${esc(r.nom)}</text><text x="${c[0]}" y="${c[1]+k*3.6}" class="ra" style="font-size:${k*3.3}px">${q.sol.toLocaleString('fr-FR')} m²</text>`;
     if(sel&&PL.sel.t==='room') r.pts.forEach((p,i)=>{ h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${k*1.8}" class="vx" data-room="${r.id}" data-vx="${i}"/>`; }); });
   st.openings.forEach(o=>{ const r=st.rooms.find(x=>x.id===o.room); if(!r) return; const w=plWalls(r.pts)[o.wall]; if(!w) return; const ux=(w.b[0]-w.a[0])/w.len, uy=(w.b[1]-w.a[1])/w.len;
-    const x1=w.a[0]+ux*o.pos, y1=w.a[1]+uy*o.pos, x2=x1+ux*o.w, y2=y1+uy*o.w, on=PL.sel&&PL.sel.t==='open'&&PL.sel.id===o.id;
-    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="op ${o.type}${on?' on':''}" style="stroke-width:${k*(o.type==='door'?2.2:1.6)}"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hit" data-open="${o.id}" style="stroke-width:${k*8}"/>`; });
+    const x1=w.a[0]+ux*o.pos, y1=w.a[1]+uy*o.pos, x2=x1+ux*o.w, y2=y1+uy*o.w, on=PL.sel&&PL.sel.t==='open'&&PL.sel.id===o.id; const [nx,ny]=outN(w,plCentroid(r.pts)), sh=shared(w,r.id), T=sh?TP/2:TW, lw=k*.35;
+    // l'ouverture coupe le mur sur toute son épaisseur
+    h+=`<polygon points="${[[x1-nx*TP/2,y1-ny*TP/2],[x2-nx*TP/2,y2-ny*TP/2],[x2+nx*T,y2+ny*T],[x1+nx*T,y1+ny*T]].map(p=>p.join(',')).join(' ')}" class="og"/>`;
+    if(o.type==='door'){ const lx=x1-nx*o.w, ly=y1-ny*o.w, sw=(ux*(-ny)-uy*(-nx))>0?0:1;                               // vantail ouvert à 90° vers l'intérieur + arc de débattement
+      h+=`<path d="M${x2} ${y2}A${o.w} ${o.w} 0 0 ${sw} ${lx} ${ly}" class="op arc${on?' on':''}" style="stroke-width:${lw}"/><line x1="${x1}" y1="${y1}" x2="${lx}" y2="${ly}" class="op door${on?' on':''}" style="stroke-width:${Math.max(4,k*.6)}"/>`; }
+    else { const m=T/2-TP/4; h+=`<polygon points="${[[x1-nx*TP/2,y1-ny*TP/2],[x2-nx*TP/2,y2-ny*TP/2],[x2+nx*T,y2+ny*T],[x1+nx*T,y1+ny*T]].map(p=>p.join(',')).join(' ')}" class="op window${on?' on':''}" style="stroke-width:${lw}"/><line x1="${x1+nx*m}" y1="${y1+ny*m}" x2="${x2+nx*m}" y2="${y2+ny*m}" class="op window${on?' on':''}" style="stroke-width:${lw}"/>`; }
+    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hit" data-open="${o.id}" style="stroke-width:${k*8}"/>`; });
   if(PL.data.active==='projete'){ const d=plDiff(); if(d){ d.demo.forEach(w=>{ h+=`<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="df demo" style="stroke-width:${k*1.3};stroke-dasharray:${k*2} ${k*1.6}"/>`; }); d.neuf.forEach(w=>{ h+=`<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="df neuf" style="stroke-width:${k*1.7}"/>`; }); } }
   if(PL.tool==='draw'&&PL.draft.length){ h+=`<polyline points="${PL.draft.map(p=>p.join(',')).join(' ')}" class="dr" style="stroke-width:${k}"/>`; PL.draft.forEach((p,i)=>{ h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${k*(i?1.3:2.2)}" class="dv${i?'':' first'}"/>`; if(i){ const a=PL.draft[i-1], L=Math.hypot(p[0]-a[0],p[1]-a[1]), vert=Math.abs(p[0]-a[0])<Math.abs(p[1]-a[1]); h+=`<text x="${(a[0]+p[0])/2+(vert?k*6:0)}" y="${(a[1]+p[1])/2-(vert?0:k*3.4)}" class="dim" style="font-size:${k*3.6}px">${plM(L)}</text>`; } }); }
   svg.innerHTML=h;
@@ -3681,7 +3699,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-25-2230';
+const BATIX_VERSION='2026-12-26-1730';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
