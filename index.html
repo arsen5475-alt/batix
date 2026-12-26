@@ -182,6 +182,7 @@ textarea.inp{resize:vertical;min-height:64px}
 #pl-svg .g1{stroke:#e6e9f2}#pl-svg .g2{stroke:#cfd5e4}
 #pl-svg .rm{fill:#fffdfa;stroke:none;cursor:move}#pl-svg .rm.on{fill:#ffe9dc}
 #pl-svg .wo{fill:none;stroke:#2a3350;stroke-linejoin:miter;stroke-miterlimit:6;pointer-events:none}
+#pl-svg .pv{stroke:#17b26a;pointer-events:none}#pl-svg .pvc{fill:#17b26a;stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none}#pl-svg .pvd{stroke:#ff6a2b;pointer-events:none}
 #pl-svg .dl{stroke:#7b849c;fill:none;pointer-events:none}#pl-svg .og{fill:#fffdfa;stroke:none;pointer-events:none}
 #pl-svg .wl{stroke:#2a3350;stroke-linecap:square;pointer-events:none}#pl-svg .wl.on{stroke:#ff6a2b}
 #pl-svg .hit{stroke:transparent;cursor:pointer}
@@ -3027,6 +3028,7 @@ function plEditor(){
       <span class="pl-vw pl-etat"><button id="pl-e-actuel" onclick="plEtat('actuel')"><i class="dot r"></i>Existant</button><button id="pl-e-projete" onclick="plEtat('projete')"><i class="dot g"></i>Projeté</button></span>
       <button class="btn-mini" onclick="plAddRect()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>Pièce</button>
       <button class="btn-mini" id="pl-tool-draw" onclick="plTool('draw')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16l-1 4zM14 7l3 3"/></svg>Dessiner</button>
+      <button class="btn-mini" id="pl-tool-part" onclick="plTool('part')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1"/><path d="M12 5v14" stroke-width="3"/></svg>Cloison</button>
       <button class="btn-mini" id="pl-tool-door" onclick="plTool('door')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4h12v17M3 21h18"/><circle cx="14.5" cy="13" r=".9" fill="currentColor"/></svg>Porte</button>
       <button class="btn-mini" id="pl-tool-window" onclick="plTool('window')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/></svg>Fenêtre</button>
       <button class="btn-mini" onclick="plUndo()" aria-label="Annuler"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 010 10h-2"/></svg>Annuler</button><button class="btn-mini" onclick="plRedo()" aria-label="Rétablir"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a5 5 0 000 10h2"/></svg>Rétablir</button>
@@ -3043,7 +3045,7 @@ function plEditor(){
   plBind(); pl3dBind(); plDraw();
 }
 window.plBack=async()=>{ clearTimeout(_plT1); clearTimeout(_plT2); if(PL&&PL.dirty&&plS().rooms.length){ plLocalPut(PL.lid||(PL.lid=PL.id||('local-'+plId())),{id:PL.id,nom:PL.nom,client_id:PL.client_id,data:PL.data,updated_at:new Date().toISOString()}); await plSave(true); } go('plans'); };
-window.plTool=t=>{ PL.tool=PL.tool===t?'select':t; PL.draft=[]; PL.sel=null; plDraw(); };
+window.plTool=t=>{ PL.tool=PL.tool===t?'select':t; PL.draft=[]; PL.sel=null; PL.part=null; plDraw(); };
 window.plSetH=v=>{ const n=plLen(v); if(n===null||n<100||n>800){ $('#pl-h').value=plM(PL.data.h); return; } plPush(); PL.data.h=n; $('#pl-h').value=plM(PL.data.h); plDraw(); };
 window.plZoom=f=>{ const v=PL.vb, cx=v.x+v.w/2, cy=v.y+v.h/2; v.w=Math.min(6000,Math.max(150,v.w*f)); v.h=v.w*(v.h0||1); v.x=cx-v.w/2; v.y=cy-v.h/2; plDraw(); };
 window.plFit=()=>{ const pts=plS().rooms.flatMap(r=>r.pts); const v=PL.vb; const ratio=v.h0||1; if(!pts.length){ v.w=800; v.h=800*ratio; v.x=-100; v.y=-100; return plDraw(); }
@@ -3064,6 +3066,44 @@ window.plWallLen=v=>{ const n=plLen(v), s=PL.sel, r=plS().rooms.find(x=>x.id===s
 window.plAddOpen=type=>{ const s=PL.sel, st=plS(), r=st.rooms.find(x=>x.id===s.id); if(!r) return; const w=plWalls(r.pts)[s.wall], d=PLAN_DEF[type];
   if(w.len<d.w+10){ $('#pl-msg').innerHTML=`<div class="msg err">Ce mur est trop court pour une ${d.lbl.toLowerCase()} de ${plM(d.w)} m.</div>`; return; }
   plPush(); const o={id:plId(),room:r.id,wall:s.wall,type,w:d.w,h:d.h,pos:Math.round((w.len-d.w)/2)}; st.openings.push(o); PL.sel={t:'open',id:o.id}; plDraw(); };
+/* ---- cloisons : on dessine le grand contour, puis on le découpe ---- */
+// Positions absolues des portes et fenêtres, pour les rattacher aux bons murs après une découpe ou une fusion
+function plOpenAbs(st){ return st.openings.map(o=>{ const r=st.rooms.find(x=>x.id===o.room), w=r&&plWalls(r.pts)[o.wall]; if(!w||w.len<1) return null; const ux=(w.b[0]-w.a[0])/w.len, uy=(w.b[1]-w.a[1])/w.len; return {o,p:[w.a[0]+ux*(o.pos+o.w/2),w.a[1]+uy*(o.pos+o.w/2)],u:[ux,uy]}; }).filter(Boolean); }
+function plOpenRebind(st,abs,rooms,drop){ abs.forEach(({o,p,u})=>{ if(!rooms.some(r=>r.id===o.room)&&st.rooms.some(r=>r.id===o.room)) return; let best=null;
+    for(const r of rooms) for(const w of plWalls(r.pts)){ if(w.len<o.w-1) continue; const ux=(w.b[0]-w.a[0])/w.len, uy=(w.b[1]-w.a[1])/w.len; if(Math.abs(ux*u[1]-uy*u[0])>0.05) continue; const t=(p[0]-w.a[0])*ux+(p[1]-w.a[1])*uy, d=Math.abs((p[0]-w.a[0])*uy-(p[1]-w.a[1])*ux); if(d>3||t<o.w/2-1||t>w.len-o.w/2+1) continue; const same=ux*u[0]+uy*u[1]>0?0:1; if(!best||same<best.same) best={r,w,t,same}; }
+    if(best&&!(drop&&drop(p))){ o.room=best.r.id; o.wall=best.w.i; o.pos=Math.max(0,Math.round(best.t-o.w/2)); } else o._del=true; });
+  st.openings=st.openings.filter(o=>!o._del); }
+// Cloison droite, perpendiculaire au mur touché, à « pos » cm de son premier angle : où elle arrive sur le mur d'en face
+function plPartHit(r,wi,pos){ const W=plWalls(r.pts), w=W[wi]; if(!w||w.len<20) return null; const ux=(w.b[0]-w.a[0])/w.len, uy=(w.b[1]-w.a[1])/w.len, c=plCentroid(r.pts);
+  const P=[w.a[0]+ux*pos,w.a[1]+uy*pos]; let nx=-uy, ny=ux; { let a=0; r.pts.forEach((q,i)=>{ const z=r.pts[(i+1)%r.pts.length]; a+=q[0]*z[1]-z[0]*q[1]; }); if(a<0){ nx=-nx; ny=-ny; } }   // normale vers l'intérieur
+  let best=null; W.forEach(o=>{ if(o.i===wi||o.len<1) return; const ex=o.b[0]-o.a[0], ey=o.b[1]-o.a[1], den=nx*ey-ny*ex; if(Math.abs(den)<1e-9) return; const t=((o.a[0]-P[0])*ey-(o.a[1]-P[1])*ex)/den, sp=((o.a[0]-P[0])*ny-(o.a[1]-P[1])*nx)/den; if(t>1&&sp>=-1e-6&&sp<=1+1e-6&&(!best||t<best.t)) best={t,wall:o.i,s:Math.max(0,Math.min(1,sp))}; });
+  if(!best) return null; return {P,H:[Math.round((P[0]+nx*best.t)*10)/10,Math.round((P[1]+ny*best.t)*10)/10],wall:best.wall,len:best.t}; }
+function plSplit(r,wi,pos){ const h=plPartHit(r,wi,pos); if(!h) return null; const n=r.pts.length, seq=[];
+  for(let i=0;i<n;i++){ seq.push({p:r.pts[i]}); if(i===wi) seq.push({p:h.P,k:'P'}); if(i===h.wall) seq.push({p:h.H,k:'H'}); }
+  if(wi===h.wall) return null; const iP=seq.findIndex(x=>x.k==='P'), iH=seq.findIndex(x=>x.k==='H'), m=seq.length, walk=(a,b)=>{ const o=[]; for(let i=a;;i=(i+1)%m){ o.push(seq[i].p); if(i===b) break; } return plClean(o); };
+  const A=walk(iP,iH), B=walk(iH,iP); if(A.length<3||B.length<3||plArea(A)<2500||plArea(B)<2500) return null; return [A,B]; }
+window.plPartSet=v=>{ const n=plLen(v), pt=PL.part; if(n===null||!pt) return plDraw(); const r=plS().rooms.find(x=>x.id===pt.room), w=r&&plWalls(r.pts)[pt.wall]; if(!w) return; pt.pos=Math.max(10,Math.min(w.len-10,pt.rev?w.len-n:n)); plDraw(true); const h=plPartHit(r,pt.wall,pt.pos), el=$('#pl-part-len'); if(el) el.textContent=h?'Longueur de la cloison : '+plM(h.len)+' m':'Impossible ici'; };   // le panneau n'est pas reconstruit : le bouton « Créer » reste cliquable juste après la saisie
+window.plPartFlip=()=>{ const pt=PL.part, r=pt&&plS().rooms.find(x=>x.id===pt.room), w=r&&plWalls(r.pts)[pt.wall]; if(!w) return; pt.rev=!pt.rev; plDraw(); };
+window.plPartGo=()=>{ const st=plS(), pt=PL.part, r=pt&&st.rooms.find(x=>x.id===pt.room); if(!r) return; const parts=plSplit(r,pt.wall,pt.pos);
+  if(!parts){ $('#pl-msg').innerHTML='<div class="msg err">Cloison impossible ici : déplacez-la un peu plus loin d\'un angle.</div>'; return; }
+  plPush(); const abs=plOpenAbs(st), big=plArea(parts[0])>=plArea(parts[1])?0:1; r.pts=parts[big]; const nr={id:plId(),nom:'Pièce '+(st.rooms.length+1),pts:parts[1-big]}; st.rooms.push(nr);
+  plOpenRebind(st,abs.filter(a=>a.o.room===r.id),[r,nr]); PL.part=null; PL.sel={t:'room',id:nr.id}; plTouch(); plDraw(); };
+// Supprimer une cloison : les deux pièces qu'elle sépare n'en font plus qu'une
+function plMergeFind(r,wi){ const w=plWalls(r.pts)[wi]; if(!w||w.len<5) return null; const on=(p,a,b)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<1) return false; const t=((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/L, d=Math.abs((p[0]-a[0])*(b[1]-a[1])-(p[1]-a[1])*(b[0]-a[0]))/L; return d<3&&t>-3&&t<L+3; };
+  for(const q of plS().rooms){ if(q.id===r.id) continue; for(const o of plWalls(q.pts)){ if(o.len<5) continue; if(on(w.a,o.a,o.b)&&on(w.b,o.a,o.b)) return {q,ow:o.i,inner:'r'}; if(on(o.a,w.a,w.b)&&on(o.b,w.a,w.b)) return {q,ow:o.i,inner:'q'}; } } return null; }
+function plMergePts(S,si,B,bi){ // le mur si de S est contenu dans le mur bi de B (sens opposé) : on remplace ce tronçon de B par le reste du contour de S
+  const n=S.length, a=S[si], b=S[(si+1)%n], rest=[]; for(let k=1;k<=n;k++) rest.push(S[(si+k)%n]);        // de b … jusqu'à a, en faisant le tour de S
+  const out=[]; B.forEach((p,i)=>{ out.push(p); if(i===bi) rest.forEach(x=>out.push(x)); }); return plClean(out); }
+window.plMerge=()=>{ const st=plS(), s=PL.sel, r=s&&st.rooms.find(x=>x.id===s.id), f=r&&plMergeFind(r,s.wall); if(!f) return;
+  const S=f.inner==='r'?r:f.q, si=f.inner==='r'?s.wall:f.ow, B=f.inner==='r'?f.q:r, bi=f.inner==='r'?f.ow:s.wall; const w=plWalls(S.pts)[si], mid=[(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2], L=w.len;
+  let sa=0; S.pts.forEach((p,i)=>{ const z=S.pts[(i+1)%S.pts.length]; sa+=p[0]*z[1]-z[0]*p[1]; }); let ba=0; B.pts.forEach((p,i)=>{ const z=B.pts[(i+1)%B.pts.length]; ba+=p[0]*z[1]-z[0]*p[1]; });
+  const Sp=(sa>=0)===(ba>=0)?S.pts:S.pts.slice().reverse(), si2=(sa>=0)===(ba>=0)?si:(S.pts.length-2-si+S.pts.length)%S.pts.length;
+  const pts=plMergePts(Sp,si2,B.pts,bi); if(pts.length<3||Math.abs(plArea(pts)-plArea(S.pts)-plArea(B.pts))>400){ $('#pl-msg').innerHTML='<div class="msg err">Ces deux pièces ne peuvent pas être réunies automatiquement.</div>'; return; }
+  plPush(); const abs=plOpenAbs(st).filter(a=>a.o.room===S.id||a.o.room===B.id), keep=plArea(B.pts)>=plArea(S.pts)?B:S, gone=keep===B?S:B; const ux=(w.b[0]-w.a[0])/L, uy=(w.b[1]-w.a[1])/L;
+  keep.pts=pts; st.rooms=st.rooms.filter(x=>x.id!==gone.id); abs.forEach(a=>{ a.o.room=keep.id; });
+  plOpenRebind(st,abs,[keep],p=>{ const t=(p[0]-w.a[0])*ux+(p[1]-w.a[1])*uy, d=Math.abs((p[0]-w.a[0])*uy-(p[1]-w.a[1])*ux); return d<3&&t>0&&t<L; });   // portes de la cloison supprimée : retirées
+  PL.sel={t:'room',id:keep.id}; plTouch(); plDraw(); };
+
 function plNearestWall(p){ let best=null; for(const r of plS().rooms) for(const w of plWalls(r.pts)){ if(w.len<1) continue; const ux=(w.b[0]-w.a[0])/w.len, uy=(w.b[1]-w.a[1])/w.len; const t=Math.max(0,Math.min(w.len,(p[0]-w.a[0])*ux+(p[1]-w.a[1])*uy)); const d=Math.hypot(p[0]-(w.a[0]+ux*t),p[1]-(w.a[1]+uy*t)); if(!best||d<best.d) best={d,room:r,wall:w,t}; } return best; }
 function plPlaceOpen(type,p){ const n=plNearestWall(p), d=PLAN_DEF[type], msg=$('#pl-msg'); if(!n||n.d>PL.vb.w*.12){ if(msg) msg.innerHTML='<div class="msg err">Touchez plus près d\'un mur.</div>'; return; }
   if(n.wall.len<d.w+10){ if(msg) msg.innerHTML=`<div class="msg err">Ce mur (${plM(n.wall.len)} m) est trop court pour une ${d.lbl.toLowerCase()} de ${plM(d.w)} m.</div>`; return; }
@@ -3109,19 +3149,24 @@ function plDraw(keepSel){
     else { const m=T/2-TP/4; h+=`<polygon points="${[[x1-nx*TP/2,y1-ny*TP/2],[x2-nx*TP/2,y2-ny*TP/2],[x2+nx*T,y2+ny*T],[x1+nx*T,y1+ny*T]].map(p=>p.join(',')).join(' ')}" class="op window${on?' on':''}" style="stroke-width:${lw}"/><line x1="${x1+nx*m}" y1="${y1+ny*m}" x2="${x2+nx*m}" y2="${y2+ny*m}" class="op window${on?' on':''}" style="stroke-width:${lw}"/>`; }
     h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hit" data-open="${o.id}" style="stroke-width:${k*8}"/>`; });
   if(PL.data.active==='projete'){ const d=plDiff(); if(d){ d.demo.forEach(w=>{ h+=`<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="df demo" style="stroke-width:${k*1.3};stroke-dasharray:${k*2} ${k*1.6}"/>`; }); d.neuf.forEach(w=>{ h+=`<line x1="${w.a[0]}" y1="${w.a[1]}" x2="${w.b[0]}" y2="${w.b[1]}" class="df neuf" style="stroke-width:${k*1.7}"/>`; }); } }
+  if(PL.tool==='part'&&PL.part){ const pt=PL.part, r=st.rooms.find(x=>x.id===pt.room), ph=r&&plPartHit(r,pt.wall,pt.pos), w=r&&plWalls(r.pts)[pt.wall];
+    if(ph){ const ref=pt.rev?w.b:w.a; h+=`<line x1="${ph.P[0]}" y1="${ph.P[1]}" x2="${ph.H[0]}" y2="${ph.H[1]}" class="pv" style="stroke-width:${Math.max(7,k*.9)};stroke-dasharray:${k*2} ${k*1.2}"/><circle cx="${ph.P[0]}" cy="${ph.P[1]}" r="${k*1.6}" class="pvc"/><line x1="${ref[0]}" y1="${ref[1]}" x2="${ph.P[0]}" y2="${ph.P[1]}" class="pvd" style="stroke-width:${k*.7}"/>`; } }
   if(PL.tool==='draw'&&PL.draft.length){ h+=`<polyline points="${PL.draft.map(p=>p.join(',')).join(' ')}" class="dr" style="stroke-width:${k}"/>`; PL.draft.forEach((p,i)=>{ h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${k*(i?1.3:2.2)}" class="dv${i?'':' first'}"/>`; if(i){ const a=PL.draft[i-1], L=Math.hypot(p[0]-a[0],p[1]-a[1]), vert=Math.abs(p[0]-a[0])<Math.abs(p[1]-a[1]); h+=`<text x="${(a[0]+p[0])/2+(vert?k*6:0)}" y="${(a[1]+p[1])/2-(vert?0:k*3.4)}" class="dim" style="font-size:${k*3.6}px">${plM(L)}</text>`; } }); }
   svg.innerHTML=h;
-  ['draw','door','window'].forEach(t=>{ const tb=$('#pl-tool-'+t); if(tb) tb.classList.toggle('on',PL.tool===t); });
+  ['draw','part','door','window'].forEach(t=>{ const tb=$('#pl-tool-'+t); if(tb) tb.classList.toggle('on',PL.tool===t); });
   ['actuel','projete'].forEach(e=>{ const eb=$('#pl-e-'+e); if(eb) eb.classList.toggle('on',PL.data.active===e); });
-  const nd=PL.draft.length; $('#pl-hint').textContent=(PL.tool==='door'||PL.tool==='window')?(st.rooms.length?`Touchez le mur où poser la ${PL.tool==='door'?'porte':'fenêtre'}.`:'Dessinez d\'abord une pièce.'):PL.tool==='draw'?(nd===0?'Faites le tour de la pièce : touchez chaque angle, l\'un après l\'autre.':nd<3?`${nd} angle${nd>1?'s':''} posé${nd>1?'s':''}. Continuez le tour de la pièce.`:`${nd} angles posés. Continuez, ou fermez la pièce.`):(st.rooms.length?'':'Ajoutez une pièce pour commencer.');
+  const nd=PL.draft.length; $('#pl-hint').textContent=PL.tool==='part'?(st.rooms.length?(PL.part?'Réglez la distance, puis « Créer la cloison ».':'Touchez le mur d\'où part la cloison.'):'Dessinez d\'abord le contour du logement.'):(PL.tool==='door'||PL.tool==='window')?(st.rooms.length?`Touchez le mur où poser la ${PL.tool==='door'?'porte':'fenêtre'}.`:'Dessinez d\'abord une pièce.'):PL.tool==='draw'?(nd===0?'Faites le tour de la pièce : touchez chaque angle, l\'un après l\'autre.':nd<3?`${nd} angle${nd>1?'s':''} posé${nd>1?'s':''}. Continuez le tour de la pièce.`:`${nd} angles posés. Continuez, ou fermez la pièce.`):(st.rooms.length?'':'Ajoutez une pièce pour commencer.');
   if(!keepSel) plSelPanel(); plQuantPanel();
 }
 function plSelPanel(){ const el=$('#pl-sel'); if(!el) return; const s=PL.sel, st=plS(); $('#pl-msg').innerHTML='';
   if(PL.tool==='draw'){ const n=PL.draft.length; el.innerHTML=`<div class="pl-card"><b>Dessin</b>${n>=3?'<button class="btn sm" onclick="plCloseDraft()">✓ Fermer la pièce</button>':''}${n?'<button class="btn-mini" onclick="plDraftBack()">Retirer le dernier angle</button>':''}<button class="btn-mini" onclick="plTool(\'draw\')">Arrêter</button><span class="muted">Une pièce simple : 4 angles. Une pièce en L : 6 angles.</span></div>`; return; }
+  if(PL.tool==='part'){ const pt=PL.part, r=pt&&st.rooms.find(x=>x.id===pt.room), w=r&&plWalls(r.pts)[pt.wall], h=w&&plPartHit(r,pt.wall,pt.pos);
+    el.innerHTML=!w?`<div class="pl-card"><b>Cloison</b><span class="muted">Touchez le mur d'où part la cloison. Elle traverse la pièce tout droit jusqu'au mur d'en face.</span><button class="btn-mini" onclick="plTool('part')">Arrêter</button></div>`
+      :`<div class="pl-card"><b>Cloison</b><label>À <input class="inp" inputmode="decimal" value="${plM(pt.rev?w.len-pt.pos:pt.pos)}" onchange="plPartSet(this.value)" onfocus="this.select()"> m de l'angle</label><button class="btn-mini" onclick="plPartFlip()">Mesurer depuis l'autre angle</button><span class="muted" id="pl-part-len" style="flex:0 1 auto">${h?'Longueur de la cloison : '+plM(h.len)+' m':'Impossible ici'}</span><button class="btn sm" onclick="plPartGo()">Créer la cloison</button><button class="btn-mini" onclick="plTool('part')">Annuler</button></div>`; return; }
   if(PL.tool==='door'||PL.tool==='window'){ el.innerHTML=`<div class="pl-card"><b>${PLAN_DEF[PL.tool].lbl}</b><span class="muted">Touchez un mur sur le plan. Vous pourrez ensuite la faire glisser et changer sa largeur.</span><button class="btn-mini" onclick="plTool('${PL.tool}')">Arrêter</button></div>`; return; }
   if(!s){ el.innerHTML=''; return; }
   if(s.t==='room'){ const r=st.rooms.find(x=>x.id===s.id); if(!r) return; el.innerHTML=`<div class="pl-card"><b>Pièce</b><input class="inp" value="${esc(r.nom)}" oninput="plRename(this.value)" placeholder="Nom de la pièce">${!plIsOrtho(r.pts,0.6)&&plIsOrtho(r.pts,20)?'<button class="btn-mini" onclick="plSquare()">📐 Mettre d\'équerre</button>':''}<span class="muted">Touchez un mur pour changer sa longueur ou y poser une porte.</span><button class="btn-mini danger" onclick="plDelRoom()">Supprimer</button></div>`; }
-  else if(s.t==='wall'){ const r=st.rooms.find(x=>x.id===s.id), w=r&&plWalls(r.pts)[s.wall]; if(!w) return; el.innerHTML=`<div class="pl-card"><b>Mur</b><label>Longueur <input class="inp" inputmode="decimal" value="${plM(w.len)}" onchange="plWallLen(this.value)" onfocus="this.select()"> m</label><span class="muted" style="flex:0 1 auto">4,20 ou 420</span><button class="btn-mini" onclick="plAddOpen('door')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4h12v17M3 21h18"/><circle cx="14.5" cy="13" r=".9" fill="currentColor"/></svg>Porte</button><button class="btn-mini" onclick="plAddOpen('window')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/></svg>Fenêtre</button></div>`; }
+  else if(s.t==='wall'){ const r=st.rooms.find(x=>x.id===s.id), w=r&&plWalls(r.pts)[s.wall]; if(!w) return; el.innerHTML=`<div class="pl-card"><b>Mur</b><label>Longueur <input class="inp" inputmode="decimal" value="${plM(w.len)}" onchange="plWallLen(this.value)" onfocus="this.select()"> m</label><span class="muted" style="flex:0 1 auto">4,20 ou 420</span><button class="btn-mini" onclick="plAddOpen('door')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4h12v17M3 21h18"/><circle cx="14.5" cy="13" r=".9" fill="currentColor"/></svg>Porte</button><button class="btn-mini" onclick="plAddOpen('window')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/></svg>Fenêtre</button>${plMergeFind(r,s.wall)?'<button class="btn-mini danger" onclick="plMerge()">Supprimer cette cloison</button>':''}</div>`; }
   else if(s.t==='open'){ const o=st.openings.find(x=>x.id===s.id); if(!o) return; el.innerHTML=`<div class="pl-card"><b>${PLAN_DEF[o.type].lbl}</b><label>Largeur <input class="inp" inputmode="decimal" value="${plM(o.w)}" onchange="plOpenSet('w',this.value)"> m</label><label>Hauteur <input class="inp" inputmode="decimal" value="${plM(o.h)}" onchange="plOpenSet('h',this.value)"> m</label><span class="muted">Faites-la glisser le long du mur.</span><button class="btn-mini danger" onclick="plDelOpen()">Supprimer</button></div>`; }
 }
 function plQuantPanel(){ const el=$('#pl-quant'); if(!el) return; const df=$('#pl-diff'); if(df) df.innerHTML=plDiffPanel(); const st=plS(); if(!st.rooms.length){ el.innerHTML=''; return; } const f=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}); const t=plTotals();
@@ -3138,7 +3183,7 @@ function plBind(){ const svg=$('#pl-svg'); const ptrs=new Map(); let drag=null, 
   svg.addEventListener('pointerdown',e=>{ svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,e); moved=false;
     if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),w:PL.vb.w}; drag=null; return; }
     const p=pt(e), d=e.target.dataset||{}, st=plS();
-    if(PL.tool==='draw'||PL.tool==='door'||PL.tool==='window'){ drag={t:'tap',p}; return; }
+    if(PL.tool==='draw'||PL.tool==='door'||PL.tool==='window'||PL.tool==='part'){ drag={t:'tap',p}; return; }
     if(d.vx!==undefined){ const rm=st.rooms.find(x=>x.id===d.room); drag={t:'vx',room:d.room,i:+d.vx,snap:false,ortho:!!rm&&plIsOrtho(rm.pts,0.6),base:rm?JSON.stringify(rm.pts):''}; }
     else if(d.open){ PL.sel={t:'open',id:d.open}; drag={t:'open',id:d.open,snap:false}; plDraw(); }
     else if(d.wall!==undefined){ drag={t:'wallOrRoom',room:d.room,wall:+d.wall,p,snap:false}; }
@@ -3162,6 +3207,8 @@ function plBind(){ const svg=$('#pl-svg'); const ptrs=new Map(); let drag=null, 
     plDraw(true);
   });
   const up=e=>{ ptrs.delete(e.pointerId); if(pinch){ if(ptrs.size<2) pinch=null; drag=null; return; } const d=drag; drag=null; if(!d) return; const st=plS();
+    if(d.t==='tap'&&!moved&&PL.tool==='part'){ const n=plNearestWall(d.p); if(!n||n.d>PL.vb.w*.12){ $('#pl-msg').innerHTML='<div class="msg err">Touchez plus près d\'un mur.</div>'; return; }
+      PL.part={room:n.room.id,wall:n.wall.i,pos:Math.max(10,Math.min(n.wall.len-10,plSnap(n.t,5)))}; return plDraw(); }
     if(d.t==='tap'&&!moved&&PL.tool!=='draw') return plPlaceOpen(PL.tool,d.p);
     if(d.t==='tap'&&!moved){ const last=PL.draft[PL.draft.length-1]; let [x,y]=plSnapPt(d.p[0],d.p[1],null,10);
       if(last){ if(Math.abs(x-last[0])<=20) x=last[0]; if(Math.abs(y-last[1])<=20) y=last[1]; }   // aide à l'équerre
@@ -3699,7 +3746,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-26-1730';
+const BATIX_VERSION='2026-12-26-1830';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();

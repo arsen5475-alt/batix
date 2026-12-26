@@ -99,6 +99,28 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   assert.deepEqual(df.d2, [3, 3.5, 8.75]);                                // bureau 2 × 1,5 m dans l'angle : 2 + 1,5 m de cloisons neuves
   assert.deepEqual(df.exist, [2, 2, '', 0]);
   assert.deepEqual(df.snap, [[400, 150], [440, 150], [400, 0]]);
+  // cloisons : un grand contour 10 × 6 m découpé en trois, puis réuni en L, puis en un seul
+  const cl = await p.evaluate(() => { const keep = JSON.stringify(PL.data); const o = {};
+    PL.data = { v: 1, h: 250, active: 'actuel', states: { actuel: { objects: [], rooms: [{ id: 'A', nom: 'Logement', pts: [[0, 0], [1000, 0], [1000, 600], [0, 600]] }], openings: [{ id: 'd', room: 'A', wall: 0, type: 'door', w: 90, h: 204, pos: 700 }, { id: 'f', room: 'A', wall: 2, type: 'window', w: 120, h: 120, pos: 100 }] } } };
+    const st = plS(), areas = () => st.rooms.map(r => Math.round(plArea(r.pts) / 100) / 100), where = id => { const x = st.openings.find(q => q.id === id); if (!x) return null; const r = st.rooms.find(q => q.id === x.room), w = plWalls(r.pts)[x.wall], u = [(w.b[0] - w.a[0]) / w.len, (w.b[1] - w.a[1]) / w.len]; return [Math.round(w.a[0] + u[0] * x.pos), Math.round(w.a[1] + u[1] * x.pos), Math.round(w.a[0] + u[0] * (x.pos + x.w)), Math.round(w.a[1] + u[1] * (x.pos + x.w))]; };
+    const d0 = where('d'), f0 = where('f');
+    plTool('part'); PL.part = { room: 'A', wall: 0, pos: 600 }; plDraw(); o.preview = document.querySelectorAll('#pl-svg .pv').length; o.txt = document.getElementById('pl-sel').textContent; plPartGo();
+    o.s1 = areas(); o.n1 = st.rooms.length; o.d1 = [where('d'), d0]; o.f1 = [where('f'), f0]; o.tot1 = plTotals().sol;
+    const small = st.rooms.find(r => r.id !== 'A'); const wi = plWalls(small.pts).findIndex(w => Math.abs(w.a[0] - w.b[0]) < 1 && Math.abs(w.a[0] - 1000) < 1);     // mur de droite de la petite pièce
+    PL.tool = 'part'; PL.part = { room: small.id, wall: wi, pos: 200 }; plPartGo(); o.s2 = areas().sort((x, y) => x - y); o.n2 = st.rooms.length; o.d2 = where('d'); o.f2 = where('f');
+    o.walls = Math.round(plStateWalls(st).reduce((s, w) => s + w.len, 0));                    // 32 m de contour + 6 m + 4 m de cloisons
+    // réunion : la grande pièce + la partie basse de droite = un L
+    const low = st.rooms.filter(r => r.id !== 'A').sort((x, y) => plCentroid(y.pts)[1] - plCentroid(x.pts)[1])[0]; const lw = plWalls(low.pts).findIndex(w => Math.abs(w.a[0] - 600) < 1 && Math.abs(w.b[0] - 600) < 1);
+    PL.tool = 'select'; PL.sel = { t: 'wall', id: low.id, wall: lw }; o.can = !!plMergeFind(low, lw); plDraw(); o.btn = /Supprimer cette cloison/.test(document.getElementById('pl-sel').textContent); plMerge();
+    o.s3 = areas().sort((x, y) => x - y); o.n3 = st.rooms.length; o.L = st.rooms.find(r => plArea(r.pts) > 3e5).pts.length; o.d3 = where('d'); o.f3 = where('f');
+    // puis la dernière cloison : tout redevient une seule pièce
+    const last = st.rooms.find(r => plArea(r.pts) < 3e5), k = plWalls(last.pts).findIndex(w => plMergeFind(last, w.i)); PL.sel = { t: 'wall', id: last.id, wall: k }; plMerge(); o.s4 = areas(); o.n4 = st.rooms.length; o.pts4 = st.rooms[0].pts.length; o.d4 = where('d'); o.f4 = where('f'); o.op4 = st.openings.length;
+    plUndo(); o.undo = plS().rooms.length; PL.data = JSON.parse(keep); PL.tool = 'select'; PL.sel = null; PL.part = null; plDraw(); return o; });
+  assert.equal(cl.preview, 1); assert.ok(/Créer la cloison/.test(cl.txt) && /6,00/.test(cl.txt));
+  assert.deepEqual(cl.s1, [36, 24]); assert.equal(cl.n1, 2); assert.equal(cl.tot1, 60); assert.deepEqual(cl.d1[0], cl.d1[1]); assert.deepEqual(cl.f1[0], cl.f1[1]);
+  assert.deepEqual(cl.s2, [8, 16, 36]); assert.equal(cl.n2, 3); assert.deepEqual(cl.d2, cl.d1[1]); assert.deepEqual(cl.f2, cl.f1[1]); assert.equal(cl.walls, 4200);
+  assert.ok(cl.can && cl.btn); assert.equal(cl.n3, 2); assert.equal(cl.L, 6); assert.deepEqual(cl.d3, cl.d1[1]); assert.deepEqual(cl.f3, cl.f1[1]);
+  assert.equal(cl.s3[0] + cl.s3[1], 60); assert.deepEqual(cl.s4, [60]); assert.equal(cl.n4, 1); assert.equal(cl.pts4, 4); assert.deepEqual(cl.d4, cl.d1[1]); assert.deepEqual(cl.f4, cl.f1[1]); assert.equal(cl.op4, 2); assert.equal(cl.undo, 2);
   // plein écran : la scène couvre tout l'écran, puis revient à sa place
   const fs = await p.evaluate(() => { plView('3d'); plFull(); const st = document.querySelector('.pl-stage'), r = st.getBoundingClientRect(); const o = { cover: r.left === 0 && r.top === 0 && Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight, top: document.elementFromPoint(20, 20).closest('.pl-stage') === st, dims: document.querySelectorAll('#pl-3d .d3').length, wood: document.querySelectorAll('#pl-3d .fl').length };
     plFull(); o.back = document.querySelector('#pl-quant').previousElementSibling === st || !!st.parentElement.closest('#view'); o.n = document.querySelectorAll('.pl-stage').length; plView('2d'); return o; });
