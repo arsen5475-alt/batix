@@ -275,6 +275,24 @@ textarea.inp{resize:vertical;min-height:64px}
 .lp-price li::before{content:'✓';color:#5fe0a8;font-weight:700;margin-right:9px}
 .lp-faq{max-width:760px}
 .lp-final{text-align:center;padding:clamp(48px,8vw,96px) 16px clamp(36px,6vw,64px)}
+#legal{position:fixed;inset:0;z-index:120;display:none;background:rgba(5,8,18,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:clamp(0px,3vw,28px)}#legal.on{display:flex;justify-content:center}
+body.lg-on{overflow:hidden}
+.lg-box{display:flex;flex-direction:column;width:100%;max-width:860px;max-height:100%;background:#fff;color:#1c2540;border-radius:clamp(0px,2vw,18px);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.lg-head{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 10px 10px 14px;border-bottom:1px solid #e4e7ef;background:#f6f7fb}
+.lg-tabs{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none}.lg-tabs::-webkit-scrollbar{display:none}
+.lg-tabs button{flex:none;padding:8px 12px;border-radius:999px;border:1px solid #d5d9e6;background:#fff;color:#4a5370;font:600 12.5px/1 'Inter',sans-serif;cursor:pointer;white-space:nowrap}.lg-tabs button.on{background:#1c2540;border-color:#1c2540;color:#fff}
+.lg-x{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid #d5d9e6;background:#fff;color:#1c2540;font-size:16px;cursor:pointer}
+.lg-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px clamp(16px,4vw,40px) calc(28px + env(safe-area-inset-bottom));font:400 14.5px/1.62 'Inter',sans-serif}
+.lg-body h1{font:700 24px/1.2 'Space Grotesk',sans-serif;margin:14px 0 10px;color:#11182e}.lg-body h2{font:700 15.5px/1.3 'Space Grotesk',sans-serif;margin:22px 0 6px;color:#11182e}
+.lg-body p{margin:0 0 10px}.lg-body ul{margin:0 0 10px;padding-left:20px}.lg-body li{margin:3px 0}.lg-body a{color:#d9541c;text-decoration:underline}
+.lg-lead{color:#4a5370}.lg-nb{color:#4a5370}.lg-end{margin-top:26px!important;padding-top:14px;border-top:1px solid #e4e7ef;color:#6a7389;font-size:12.5px}
+.lg-draft{padding:10px 12px;border-radius:10px;background:#fff4e5;border:1px solid #f2c078;color:#7a4a00;font-size:12.5px}
+.lg-todo{background:#ffe680;color:#4a3b00;padding:0 3px;border-radius:3px}
+.lg-tab{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:13px}.lg-tab th,.lg-tab td{border:1px solid #dfe3ee;padding:7px 9px;text-align:left;vertical-align:top}.lg-tab th{background:#f6f7fb;font-weight:600}
+.lp-legal{display:flex;gap:6px 14px;flex-wrap:wrap;flex-basis:100%;font-size:12px}.lp-legal a{color:var(--faint)}
+.cgu-chk{display:flex;gap:10px;align-items:flex-start;margin:4px 0 14px;font-size:12.5px;line-height:1.45;color:var(--muted);cursor:pointer}.cgu-chk input{flex:none;width:20px;height:20px;margin-top:1px;accent-color:#ff6a2b}.cgu-chk a{color:var(--accent-soft);text-decoration:underline}
+.aide-legal{font-size:13.5px;line-height:2}.aide-legal a{color:var(--accent-soft)}
+@media print{ body.lg-on>*:not(#legal){display:none!important} #legal{position:static;padding:0;background:none}.lg-box{max-height:none;box-shadow:none}.lg-head{display:none}.lg-body{overflow:visible} }
 .lp-foot{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:22px clamp(16px,5vw,56px);border-top:1px solid rgba(255,255,255,.07);color:var(--faint);font-size:12.5px}
 .lp-foot a{text-decoration:underline!important}
 @media(max-width:900px){
@@ -835,7 +853,8 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
   </section>
 
   <section class="lp-final"><h2>Votre prochain devis en deux minutes.</h2><button class="btn" onclick="lpGo('signup')">Essayer gratuitement</button></section>
-  <footer class="lp-foot"><div class="brand"><span class="glyph">B</span> Batix</div><span>Édité par FIXAR SASU · <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a></span></footer>
+  <footer class="lp-foot"><div class="brand"><span class="glyph">B</span> Batix</div><span>Édité par FIXAR SASU · <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a></span>
+    <nav class="lp-legal"><a href="#" onclick="openLegal('mentions');return false">Mentions légales</a><a href="#" onclick="openLegal('cgv');return false">CGV</a><a href="#" onclick="openLegal('cgu');return false">CGU</a><a href="#" onclick="openLegal('confidentialite');return false">Confidentialité</a><a href="#" onclick="openLegal('dpa');return false">Données (RGPD)</a></nav></footer>
 </div>
 
 <div id="auth">
@@ -859,6 +878,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
       <label class="fld" id="co-fld"><span>Nom de votre entreprise</span><input class="inp" id="a-company" placeholder="Ex : M.S.AMULTI GROUP" autocomplete="organization"></label>
       <label class="fld"><span>Email</span><input class="inp" id="a-email" type="email" placeholder="vous@exemple.fr" autocomplete="email"></label>
       <label class="fld"><span>Mot de passe</span><input class="inp" id="a-pass" type="password" placeholder="Au moins 6 caractères" autocomplete="current-password"></label>
+      <label class="cgu-chk" id="cgu-fld"><input type="checkbox" id="a-cgu"><span>J'accepte les <a href="#" onclick="openLegal('cgv');return false">Conditions générales de vente</a> et les <a href="#" onclick="openLegal('cgu');return false">Conditions d'utilisation</a>, et j'ai lu la <a href="#" onclick="openLegal('confidentialite');return false">Politique de confidentialité</a>.</span></label>
       <button class="btn block" id="a-submit">Créer mon compte</button>
       <div class="switch" id="a-switch"></div>
     </div>
@@ -1004,7 +1024,7 @@ function showPaywall(){
     </div>
     <button class="btn block" id="pw-go" onclick="startCheckout('pw-go')">Activer — 1 mois gratuit</button>
     <div style="text-align:center;margin-top:12px"><button class="btn ghost sm" onclick="clearSession();location.reload()">Se déconnecter</button></div>
-    <p style="color:var(--faint);font-size:11px;text-align:center;margin-top:14px">Paiement sécurisé par Stripe. Annulable à tout moment.<br>Besoin d'aide ? <a href="mailto:contact@fixar-pro.fr" style="color:var(--accent-soft)">contact@fixar-pro.fr</a></p>
+    <p style="color:var(--faint);font-size:11px;text-align:center;margin-top:14px">Paiement sécurisé par Stripe. Annulable à tout moment.<br>Besoin d'aide ? <a href="mailto:contact@fixar-pro.fr" style="color:var(--accent-soft)">contact@fixar-pro.fr</a><br><a href="#" onclick="openLegal('cgv');return false" style="color:var(--faint)">Conditions générales de vente</a> · <a href="#" onclick="openLegal('confidentialite');return false" style="color:var(--faint)">Confidentialité</a></p>
   </div>`;
 }
 
@@ -1158,7 +1178,7 @@ function renderAuthMode(){
   const signup = S.mode==='signup';
   $('#auth-title').textContent = signup?'Créer votre espace':'Bon retour';
   $('#auth-sub').textContent   = signup?'Votre entreprise, isolée et privée.':'Connectez-vous à votre espace Batix.';
-  $('#co-fld').classList.toggle('hidden',!signup);
+  $('#co-fld').classList.toggle('hidden',!signup); $('#cgu-fld').classList.toggle('hidden',!signup);
   $('#a-submit').textContent = signup?'Créer mon compte':'Se connecter';
   $('#a-switch').innerHTML = signup
     ? `Déjà un compte ? <button id="to-login">Se connecter</button>`
@@ -1174,10 +1194,12 @@ $('#a-submit').onclick = async ()=>{
   const btn=$('#a-submit');
   if(!email||!pass) return authMsg('Entrez votre email et un mot de passe.');
   if(S.mode==='signup'&&!co) return authMsg('Donnez le nom de votre entreprise.');
+  if(S.mode==='signup'&&!$('#a-cgu').checked) return authMsg('Cochez la case pour accepter les conditions générales.');
   btn.disabled=true; btn.textContent='…';
   try{
     if(S.mode==='signup'){
-      let d = await auth('signup',{email,password:pass});
+      // preuve de l'acceptation : date et version des conditions, conservées avec le compte
+      let d = await auth('signup',{email,password:pass,data:{cgu_accepted_at:new Date().toISOString(),cgu_version:LEGAL_VERSION}});
       if(!d.access_token){ // email confirmation on → try immediate login
         try{ d = await auth('token?grant_type=password',{email,password:pass}); }
         catch(_){ authMsg("Compte créé. La confirmation par email est activée dans Supabase — désactivez-la (Authentication → Providers → Email → Confirm email) puis connectez-vous.","info"); S.mode='login'; renderAuthMode(); return; }
@@ -3353,6 +3375,170 @@ window.plSave=async(auto)=>{ const btn=$('#pl-save'), msg=$('#pl-msg'); if(!PL||
   catch(e){ if(PL===me) plStatus('err'); if(!auto&&msg) msg.innerHTML=`<div class="msg err">Envoi impossible pour l'instant. Votre plan est conservé sur cet appareil et sera envoyé au retour du réseau.</div>`; }
   _plSaving=false; if(btn){ btn.disabled=false; btn.textContent='Enregistrer'; } };
 
+/* ================= Documents légaux (PROJETS — à faire valider par un professionnel du droit avant le lancement commercial) ================= */
+const LEGAL_VERSION='2026-12-27-projet';
+const LG_T=t=>`<mark class="lg-todo">[${t}]</mark>`;
+const LEGAL={
+mentions:{ t:'Mentions légales', h:()=>`
+<h2>Éditeur du service</h2>
+<p>Le service Batix est édité par <b>FIXAR</b>, société par actions simplifiée unipersonnelle (SASU) au capital de ${LG_T('montant du capital')} euros, immatriculée au registre du commerce et des sociétés de ${LG_T('ville du greffe')} sous le numéro SIREN 105 512 776.</p>
+<ul><li>Siège social : ${LG_T('adresse complète du siège social')}</li>
+<li>Numéro de TVA intracommunautaire : ${LG_T('numéro de TVA, ou « TVA non applicable, art. 293 B du CGI »')}</li>
+<li>Adresse électronique : <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a></li>
+<li>Téléphone : ${LG_T('numéro de téléphone')}</li>
+<li>Directeur de la publication : ${LG_T('prénom et nom du président de FIXAR')}</li></ul>
+<h2>Hébergement</h2>
+<p><b>Pages du site et de l'application</b> : GitHub, Inc. (service GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis — <span class="lg-nb">support.github.com</span>.</p>
+<p><b>Base de données, comptes et fichiers</b> : Supabase, Inc., 970 Toa Payoh North #07-04, Singapour 318992 — données hébergées dans l'Union européenne (région de Paris) — <span class="lg-nb">supabase.com/support</span>.</p>
+<h2>Propriété intellectuelle</h2>
+<p>La marque Batix, le logiciel, son interface, ses textes et ses éléments graphiques sont la propriété de FIXAR. Toute reproduction ou réutilisation sans autorisation écrite est interdite. Les devis, factures, plans, photos et autres contenus créés par un client dans son espace restent sa propriété.</p>
+<h2>Signaler un contenu ou un problème</h2>
+<p>Pour toute question ou signalement : <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a>.</p>
+<h2>Documents contractuels</h2>
+<p>L'utilisation de Batix est régie par les Conditions générales d'utilisation, les Conditions générales de vente, la Politique de confidentialité et l'Accord de sous-traitance des données, consultables depuis cette fenêtre.</p>` },
+
+cgv:{ t:'Conditions générales de vente', h:()=>`
+<p class="lg-lead">Les présentes conditions s'appliquent à l'abonnement au service Batix proposé par FIXAR SASU (« FIXAR ») à ses clients professionnels (le « Client »).</p>
+<h2>1. Objet et champ d'application</h2>
+<p>Batix est un logiciel en ligne destiné aux artisans et entreprises du bâtiment : devis, factures, suivi de chantiers, relevés et plans, assistant de chiffrage. Le service est réservé aux <b>professionnels</b> agissant pour les besoins de leur activité. En souscrivant, le Client déclare agir à titre professionnel. Les présentes conditions prévalent sur tout autre document du Client.</p>
+<h2>2. Création du compte et commande</h2>
+<p>Le Client crée un espace en indiquant le nom de son entreprise, une adresse électronique et un mot de passe, puis accepte les présentes conditions et les Conditions générales d'utilisation. L'abonnement est souscrit en ligne ; le contrat est formé lors de la validation de la souscription sur la page de paiement.</p>
+<h2>3. Période d'essai</h2>
+<p>Tout nouvel abonnement commence par une période d'essai gratuite de <b>30 jours</b>, donnant accès à l'ensemble du service. Un moyen de paiement est demandé à l'activation de l'essai. Le Client peut annuler à tout moment pendant l'essai depuis son espace (« Mon entreprise » › « Gérer mon abonnement ») : aucun montant n'est alors prélevé. À défaut d'annulation, l'abonnement payant débute automatiquement à la fin de l'essai. Une seule période d'essai est accordée par entreprise.</p>
+<h2>4. Prix</h2>
+<p>L'abonnement est proposé au prix de <b>29,90 euros par mois</b> ${LG_T('préciser : hors taxes ou toutes taxes comprises, selon le régime de TVA de FIXAR')}. Ce prix comprend l'accès au service, son hébergement, ses mises à jour et l'assistance par courrier électronique. L'assistant de chiffrage est inclus dans la limite d'un nombre raisonnable de demandes par mois, indiqué dans l'application.</p>
+<p>FIXAR peut modifier ses prix. Le Client en est informé par courrier électronique au moins <b>30 jours</b> avant l'entrée en vigueur du nouveau prix et peut résilier sans frais avant cette date.</p>
+<h2>5. Paiement et facturation</h2>
+<p>Le prix est payable d'avance, chaque mois, par prélèvement sur la carte bancaire enregistrée. Les paiements sont traités par le prestataire Stripe ; FIXAR ne conserve pas les numéros de carte. Une facture est mise à disposition pour chaque paiement.</p>
+<p>En cas d'échec de paiement, FIXAR en informe le Client et peut suspendre l'accès au service jusqu'à régularisation ; les données du Client sont conservées pendant la suspension dans les conditions de l'article 8. Tout retard de paiement entraîne de plein droit des pénalités calculées au taux de ${LG_T('taux des pénalités de retard — au minimum trois fois le taux d\'intérêt légal')} ainsi qu'une indemnité forfaitaire pour frais de recouvrement de 40 euros.</p>
+<h2>6. Durée, renouvellement et résiliation</h2>
+<p>L'abonnement est conclu pour une durée d'un mois, renouvelée tacitement de mois en mois, <b>sans engagement de durée</b>. Le Client peut résilier à tout moment depuis son espace ; la résiliation prend effet à la fin de la période mensuelle en cours, qui reste due et n'est pas remboursée au prorata.</p>
+<p>FIXAR peut résilier l'abonnement avec un préavis de 30 jours, ou sans préavis en cas de manquement grave du Client (défaut de paiement persistant, usage illicite ou portant atteinte à la sécurité du service).</p>
+<h2>7. Absence de droit de rétractation</h2>
+<p>Le service étant réservé aux professionnels, le droit de rétractation prévu par le code de la consommation ne s'applique pas. La période d'essai gratuite permet au Client d'évaluer le service avant tout paiement. ${LG_T('à faire confirmer par le juriste, notamment pour les très petites entreprises')}</p>
+<h2>8. Données à la fin de l'abonnement</h2>
+<p>Pendant toute la durée de l'abonnement, le Client peut télécharger ses devis et factures au format PDF. Après la fin de l'abonnement, les données restent conservées et récupérables sur demande pendant <b>${LG_T('durée proposée : 90 jours')}</b>, puis sont supprimées, sauf obligation légale de conservation. Le Client reste seul responsable de la conservation de ses propres documents comptables pendant les durées imposées par la loi.</p>
+<h2>9. Disponibilité et assistance</h2>
+<p>FIXAR met en œuvre les moyens raisonnables pour assurer l'accès au service 24 heures sur 24, sans garantir une disponibilité ininterrompue. Des interruptions pour maintenance ou liées aux prestataires techniques peuvent survenir. L'assistance est assurée par courrier électronique à <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a>.</p>
+<h2>10. Responsabilité</h2>
+<p>Batix est un outil d'aide. <b>Le Client reste seul responsable</b> du contenu, de l'exactitude et de la conformité de ses devis et factures (prix, quantités, taux de TVA, mentions obligatoires, assurances), ainsi que des relevés, plans et quantités qu'il établit. Les propositions de l'assistant de chiffrage et les quantités calculées à partir des plans sont indicatives et doivent être vérifiées avant tout envoi à un client final.</p>
+<p>Batix n'est ni un logiciel de comptabilité certifié, ni une plateforme agréée de facturation électronique. Le Client fait son affaire du respect de ses obligations en matière de facturation électronique. ${LG_T('à adapter si Batix se raccorde à une plateforme agréée')}</p>
+<p>FIXAR est tenue d'une obligation de moyens. Sa responsabilité ne peut être engagée que pour les dommages directs et prévisibles résultant d'une faute prouvée ; elle est limitée, tous préjudices confondus, au montant des sommes payées par le Client au cours des douze mois précédant le fait générateur. Les pertes d'exploitation, de chiffre d'affaires, de clientèle ou de chance ne donnent pas lieu à indemnisation. Ces limites ne s'appliquent pas en cas de faute lourde ou intentionnelle ni dans les cas où la loi les interdit.</p>
+<h2>11. Données personnelles</h2>
+<p>Les traitements réalisés par FIXAR pour son propre compte sont décrits dans la Politique de confidentialité. Pour les données que le Client enregistre dans Batix (ses clients, ses salariés, ses chantiers), FIXAR agit en qualité de sous-traitant dans les conditions de l'Accord de sous-traitance des données, qui fait partie intégrante du contrat.</p>
+<h2>12. Modification des conditions</h2>
+<p>FIXAR peut faire évoluer les présentes conditions. Le Client est informé de toute modification substantielle au moins 30 jours avant son entrée en vigueur et peut résilier sans frais s'il la refuse.</p>
+<h2>13. Droit applicable et litiges</h2>
+<p>Le contrat est soumis au droit français. À défaut d'accord amiable, tout litige relève de la compétence exclusive du tribunal de commerce de ${LG_T('ville du siège de FIXAR')}.</p>` },
+
+cgu:{ t:'Conditions générales d\'utilisation', h:()=>`
+<p class="lg-lead">Les présentes conditions fixent les règles d'utilisation du service Batix. Elles s'appliquent à toute personne qui crée un compte ou utilise un espace Batix.</p>
+<h2>1. Compte et accès</h2>
+<p>Chaque entreprise dispose d'un espace privé, isolé des autres. L'utilisateur fournit des informations exactes, garde son mot de passe confidentiel et répond de l'usage fait de son compte. Toute utilisation suspecte doit être signalée sans délai à <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a>.</p>
+<h2>2. Ce que permet le service</h2>
+<p>Batix permet notamment de créer des devis et des factures, de les exporter en PDF, de proposer un devis à la signature en ligne, de suivre des chantiers, des dépenses et des heures, de constituer une bibliothèque de prix, de dessiner des plans et d'en tirer des quantités, et d'utiliser un assistant de chiffrage fondé sur l'intelligence artificielle. Les fonctions peuvent évoluer.</p>
+<h2>3. Règles d'usage</h2>
+<p>L'utilisateur s'engage à utiliser Batix pour son activité professionnelle, dans le respect de la loi, et notamment à ne pas : créer de documents faux ou trompeurs ; enregistrer des données qu'il n'a pas le droit de traiter ; tenter d'accéder à l'espace d'une autre entreprise ; perturber le service, le copier ou le revendre ; automatiser des requêtes de façon abusive.</p>
+<h2>4. Contenus de l'utilisateur</h2>
+<p>L'utilisateur conserve tous ses droits sur les données et documents qu'il enregistre. Il accorde à FIXAR le droit de les héberger et de les traiter dans la seule mesure nécessaire au fonctionnement du service. Il lui appartient de vérifier ses documents avant de les transmettre et d'en conserver des copies.</p>
+<h2>5. Assistant de chiffrage (intelligence artificielle)</h2>
+<p>L'assistant analyse le texte, la dictée ou les photos fournis par l'utilisateur pour préparer un projet de devis. Les quantités et prix saisis par l'utilisateur sont repris tels quels ; les prix issus de sa bibliothèque ou de son historique sont signalés comme tels ; toute estimation proposée par l'assistant est signalée et doit être confirmée. <b>L'assistant peut se tromper</b> : l'utilisateur relit et valide chaque devis sous sa seule responsabilité. L'usage de l'assistant est limité à un nombre de demandes par mois, indiqué dans l'application.</p>
+<h2>6. Plans et quantités</h2>
+<p>Les surfaces, longueurs et quantités calculées à partir d'un plan résultent des mesures saisies par l'utilisateur et de calculs géométriques. Elles sont indicatives et doivent être contrôlées sur place. Le module ne se prononce pas sur la structure du bâtiment : avant toute démolition, l'utilisateur vérifie lui-même la nature des murs (porteurs ou non) et les autorisations nécessaires.</p>
+<h2>7. Signature en ligne des devis</h2>
+<p>Batix permet d'adresser à un client final un lien pour accepter un devis en ligne. Il s'agit d'un procédé de signature électronique simple, qui conserve la date d'acceptation et les informations fournies par le signataire. ${LG_T('niveau de preuve à faire qualifier par le juriste')} L'utilisateur reste libre de recourir à tout autre mode de signature.</p>
+<h2>8. Disponibilité</h2>
+<p>Le service est accessible en ligne depuis un navigateur récent. FIXAR peut l'interrompre temporairement pour maintenance ou sécurité et s'efforce d'en limiter la durée. Certaines fonctions (dictée, appareil photo) dépendent de l'appareil et du navigateur de l'utilisateur.</p>
+<h2>9. Suspension et fermeture</h2>
+<p>FIXAR peut suspendre un compte en cas de manquement aux présentes conditions, de risque pour la sécurité ou de défaut de paiement, après en avoir informé l'utilisateur sauf urgence. L'utilisateur peut à tout moment demander la fermeture de son espace en écrivant à <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a>.</p>
+<h2>10. Propriété intellectuelle</h2>
+<p>FIXAR concède à l'utilisateur un droit d'utilisation du service, personnel, non exclusif et non cessible, pour la durée de son abonnement. Aucun droit de propriété sur le logiciel n'est transféré.</p>
+<h2>11. Évolution des conditions et droit applicable</h2>
+<p>Les présentes conditions peuvent être mises à jour ; la version en vigueur est celle publiée dans l'application. Elles sont soumises au droit français, dans les conditions prévues par les Conditions générales de vente.</p>` },
+
+confidentialite:{ t:'Politique de confidentialité', h:()=>`
+<p class="lg-lead">Cette politique explique quelles données personnelles FIXAR SASU traite pour son propre compte lorsque vous utilisez Batix, pourquoi, et quels sont vos droits.</p>
+<h2>1. Qui est responsable ?</h2>
+<p>FIXAR SASU, ${LG_T('adresse du siège social')}, est responsable des traitements décrits ci-dessous. Contact : <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a>.</p>
+<p>Les données que nos clients enregistrent dans leur espace au sujet de <b>leurs propres clients, salariés ou partenaires</b> sont traitées par FIXAR en qualité de sous-traitant, pour le compte de l'entreprise cliente, qui en est responsable. Elles relèvent de l'Accord de sous-traitance des données. Si vous êtes le client d'un artisan utilisant Batix, adressez-vous d'abord à cet artisan pour exercer vos droits.</p>
+<h2>2. Données traitées, finalités et bases légales</h2>
+<table class="lg-tab"><thead><tr><th>Données</th><th>Pourquoi</th><th>Base légale</th></tr></thead><tbody>
+<tr><td>Adresse électronique, mot de passe (chiffré), nom de l'entreprise, coordonnées et identifiants de l'entreprise</td><td>Créer et gérer le compte, fournir le service</td><td>Exécution du contrat</td></tr>
+<tr><td>Statut de l'abonnement, identifiants de paiement fournis par Stripe, factures d'abonnement</td><td>Facturer, encaisser, tenir la comptabilité</td><td>Exécution du contrat ; obligation légale</td></tr>
+<tr><td>Messages adressés à l'assistance</td><td>Répondre aux demandes</td><td>Intérêt légitime ; exécution du contrat</td></tr>
+<tr><td>Journaux techniques (date, adresse IP, type d'appareil, erreurs)</td><td>Sécurité, prévention de la fraude, correction des pannes</td><td>Intérêt légitime</td></tr>
+<tr><td>Date et version des conditions acceptées</td><td>Preuve de l'acceptation du contrat</td><td>Intérêt légitime</td></tr></tbody></table>
+<p>Nous ne vendons aucune donnée et ne faisons pas de publicité ciblée. Les numéros de carte bancaire sont saisis directement auprès de Stripe : FIXAR n'y a pas accès.</p>
+<h2>3. Durées de conservation</h2>
+<ul><li>Données du compte : pendant la durée de l'abonnement, puis ${LG_T('durée proposée : 90 jours')} après sa fin.</li>
+<li>Factures d'abonnement et pièces comptables : 10 ans.</li>
+<li>Journaux techniques : ${LG_T('durée proposée : 12 mois au plus')}.</li>
+<li>Échanges avec l'assistance : ${LG_T('durée proposée : 3 ans après le dernier contact')}.</li></ul>
+<h2>4. Destinataires et prestataires</h2>
+<p>Les données sont accessibles aux seules personnes habilitées de FIXAR et aux prestataires suivants, dans la limite de leur mission :</p>
+<ul><li><b>Supabase</b> — hébergement de la base de données, des comptes et des fichiers (Union européenne, région de Paris).</li>
+<li><b>Stripe</b> — paiement et facturation de l'abonnement.</li>
+<li><b>Anthropic</b> — traitement des demandes adressées à l'assistant de chiffrage (texte et photos transmis par l'utilisateur).</li>
+<li><b>GitHub</b> — hébergement des pages de l'application.</li>
+<li><b>Google Fonts</b> — fourniture des polices de caractères de l'interface, ce qui implique la transmission de l'adresse IP du visiteur. ${LG_T('recommandé : héberger les polices nous-mêmes pour supprimer ce transfert')}</li>
+<li><b>Gandi</b> — messagerie électronique de l'assistance.</li></ul>
+<h2>5. Transferts hors de l'Union européenne</h2>
+<p>Certains prestataires (Anthropic, GitHub, Stripe, Google) sont établis aux États-Unis ou peuvent y traiter des données. Ces transferts sont encadrés par les clauses contractuelles types de la Commission européenne ou par le cadre de protection des données UE–États-Unis lorsque le prestataire y adhère. ${LG_T('à vérifier prestataire par prestataire')}</p>
+<h2>6. Cookies et stockage sur l'appareil</h2>
+<p>Batix n'utilise ni cookie publicitaire ni outil de mesure d'audience. L'application enregistre sur votre appareil uniquement ce qui est nécessaire à son fonctionnement : maintien de votre connexion, préférences d'affichage et brouillons de plans en cours. Ces éléments ne nécessitent pas de consentement. La page de paiement est fournie par Stripe, qui peut déposer ses propres cookies de sécurité.</p>
+<h2>7. Sécurité</h2>
+<p>Les échanges sont chiffrés (HTTPS). Les données de chaque entreprise sont cloisonnées par des règles d'accès appliquées au niveau de la base de données ; les mots de passe ne sont jamais conservés en clair ; les clés techniques sont stockées côté serveur.</p>
+<h2>8. Vos droits</h2>
+<p>Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité, ainsi que du droit de définir des directives sur le sort de vos données après votre décès. Pour les exercer : <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a>. Nous répondons dans un délai d'un mois. Vous pouvez aussi introduire une réclamation auprès de la CNIL (cnil.fr).</p>
+<h2>9. Mise à jour</h2>
+<p>Cette politique peut évoluer ; la date de la version en vigueur figure en tête de cette fenêtre.</p>` },
+
+dpa:{ t:'Accord de sous-traitance des données', h:()=>`
+<p class="lg-lead">Le présent accord est conclu en application de l'article 28 du règlement général sur la protection des données (RGPD). Il fait partie du contrat entre FIXAR SASU (le « Sous-traitant ») et l'entreprise cliente de Batix (le « Responsable de traitement »).</p>
+<h2>1. Objet</h2>
+<p>Le Sous-traitant traite, pour le compte du Responsable de traitement et sur ses instructions, les données personnelles que celui-ci enregistre dans Batix, aux seules fins de fournir le service.</p>
+<h2>2. Description du traitement</h2>
+<table class="lg-tab"><tbody>
+<tr><th>Nature et finalité</th><td>Hébergement, organisation, affichage, calcul et export des données saisies par le Responsable de traitement pour gérer ses devis, factures, chantiers, plans et équipes ; analyse automatisée des demandes adressées à l'assistant de chiffrage.</td></tr>
+<tr><th>Personnes concernées</th><td>Clients et prospects du Responsable de traitement ; ses salariés, ouvriers et intervenants ; ses fournisseurs.</td></tr>
+<tr><th>Catégories de données</th><td>Identité et coordonnées ; adresses de chantier ; contenu des devis et factures ; acceptation et signature en ligne ; photos de chantier et justificatifs ; heures travaillées et éléments de rémunération saisis par l'entreprise ; plans.</td></tr>
+<tr><th>Données sensibles</th><td>Le service n'est pas conçu pour des données sensibles au sens de l'article 9 du RGPD ; le Responsable de traitement s'abstient d'en enregistrer.</td></tr>
+<tr><th>Durée</th><td>Durée de l'abonnement, puis période de restitution prévue à l'article 9.</td></tr></tbody></table>
+<h2>3. Instructions</h2>
+<p>Le Sous-traitant ne traite les données que sur instruction documentée du Responsable de traitement, constituée par le contrat et par l'usage qu'il fait des fonctions du service. Il l'informe s'il estime qu'une instruction enfreint la réglementation.</p>
+<h2>4. Confidentialité</h2>
+<p>Les personnes autorisées à accéder aux données sont soumises à une obligation de confidentialité et n'y accèdent que lorsque c'est nécessaire à l'exploitation, à la sécurité ou à l'assistance demandée par le client.</p>
+<h2>5. Sécurité</h2>
+<p>Le Sous-traitant met en œuvre notamment : le chiffrement des échanges ; le cloisonnement des données par entreprise au niveau de la base de données ; le chiffrement des mots de passe ; la conservation des clés techniques côté serveur ; les sauvegardes assurées par l'hébergeur ; la journalisation des accès techniques.</p>
+<h2>6. Sous-traitants ultérieurs</h2>
+<p>Le Responsable de traitement autorise de façon générale le recours aux sous-traitants ultérieurs suivants :</p>
+<table class="lg-tab"><thead><tr><th>Prestataire</th><th>Rôle</th><th>Lieu</th></tr></thead><tbody>
+<tr><td>Supabase, Inc.</td><td>Base de données, authentification, stockage des fichiers</td><td>Union européenne (Paris)</td></tr>
+<tr><td>Anthropic, PBC</td><td>Analyse des demandes de l'assistant de chiffrage (texte et photos)</td><td>États-Unis</td></tr>
+<tr><td>GitHub, Inc.</td><td>Hébergement des pages de l'application (aucune donnée de client final)</td><td>États-Unis</td></tr></tbody></table>
+<p>Le Sous-traitant informe le Responsable de traitement de tout ajout ou remplacement au moins 30 jours à l'avance ; celui-ci peut s'y opposer en résiliant sans frais. Le Sous-traitant impose à ces prestataires des obligations équivalentes et reste responsable de leur exécution.</p>
+<h2>7. Transferts hors de l'Union européenne</h2>
+<p>Les transferts vers les prestataires établis hors de l'Union européenne sont encadrés par les clauses contractuelles types de la Commission européenne ou par une décision d'adéquation. ${LG_T('à vérifier : conditions d\'Anthropic sur la non-réutilisation des données pour l\'entraînement et sur la durée de conservation')}</p>
+<h2>8. Assistance au Responsable de traitement</h2>
+<p>Le Sous-traitant aide le Responsable de traitement, dans la mesure du possible, à répondre aux demandes d'exercice des droits des personnes, à réaliser ses analyses d'impact et à respecter ses obligations de sécurité. Toute demande reçue directement d'une personne concernée lui est transmise.</p>
+<p><b>Violation de données</b> : le Sous-traitant notifie au Responsable de traitement toute violation de données personnelles dans les meilleurs délais après en avoir pris connaissance, et au plus tard sous ${LG_T('délai proposé : 48 heures')}, avec les informations utiles dont il dispose.</p>
+<h2>9. Sort des données en fin de contrat</h2>
+<p>À la fin de l'abonnement, le Responsable de traitement peut récupérer ses données pendant ${LG_T('durée proposée : 90 jours')}. Passé ce délai, le Sous-traitant les supprime, ainsi que leurs copies, sauf obligation légale de conservation.</p>
+<h2>10. Information et audit</h2>
+<p>Le Sous-traitant met à la disposition du Responsable de traitement les informations nécessaires pour démontrer le respect du présent accord et répond à ses demandes raisonnables de vérification, au plus une fois par an sauf incident, dans des conditions préservant la sécurité des autres clients.</p>
+<h2>11. Obligations du Responsable de traitement</h2>
+<p>Le Responsable de traitement garantit qu'il est en droit de traiter les données qu'il enregistre, qu'il a informé les personnes concernées et qu'il tient son propre registre des traitements.</p>` }
+};
+const LEGAL_ORDER=['mentions','cgv','cgu','confidentialite','dpa'];
+window.openLegal=k=>{ if(!LEGAL[k]) k='mentions'; let el=$('#legal'); if(!el){ el=document.createElement('div'); el.id='legal'; document.body.appendChild(el); }
+  el.innerHTML=`<div class="lg-box" role="dialog" aria-modal="true" aria-label="Documents légaux"><div class="lg-head"><div class="lg-tabs">${LEGAL_ORDER.map(x=>`<button class="${x===k?'on':''}" onclick="openLegal('${x}')">${LEGAL[x].t}</button>`).join('')}</div><button class="lg-x" onclick="closeLegal()" aria-label="Fermer">✕</button></div>
+    <div class="lg-body" id="lg-body"><div class="lg-draft"><b>Projet de document</b> — version du ${LEGAL_VERSION.slice(8,10)}/${LEGAL_VERSION.slice(5,7)}/${LEGAL_VERSION.slice(0,4)}, en cours de validation juridique. Les passages surlignés restent à compléter.</div><h1>${LEGAL[k].t}</h1>${LEGAL[k].h()}<p class="lg-end">Batix — FIXAR SASU · <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a></p></div></div>`;
+  el.classList.add('on'); document.body.classList.add('lg-on'); const b=$('#lg-body'); if(b) b.scrollTop=0; const t=el.querySelector('.lg-tabs .on'); if(t&&t.scrollIntoView) t.scrollIntoView({inline:'center',block:'nearest'}); };
+window.closeLegal=()=>{ const el=$('#legal'); if(el) el.classList.remove('on'); document.body.classList.remove('lg-on'); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeLegal(); });
+try{ const lm=/[?&]legal=([a-z]+)/.exec(location.search); if(lm) setTimeout(()=>openLegal(lm[1]),0); }catch(e){}
+const legalLinks=()=>LEGAL_ORDER.map(x=>`<a href="#" onclick="openLegal('${x}');return false">${LEGAL[x].t}</a>`).join(' · ');
+
 const SUPPORT_MAIL='contact@fixar-pro.fr';
 function aideMail(sujet,corps){ const c=S.company||{}; const info=`\n\n—\nEntreprise : ${c.nom||''}\nCompte : ${S.user&&S.user.email||''}\nVersion Batix : ${BATIX_VERSION}\nAppareil : ${navigator.userAgent}`;
   return `mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent('[Batix] '+sujet)}&body=${encodeURIComponent((corps||'')+info)}`; }
@@ -3386,6 +3572,7 @@ function viewAide(){
           ${faq.map(([q,a])=>`<details class="aide-q"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
         </section>
       </div>
+      <section class="ent-card" style="margin-top:16px"><header class="ent-h"><span class="ent-ic">§</span><div><h3>Documents légaux</h3><p>Conditions, confidentialité et protection des données.</p></div></header><div class="aide-legal">${legalLinks()}</div></section>
       <p class="muted" style="text-align:center;font-size:11.5px;margin-top:18px">Batix · version ${esc(BATIX_VERSION)}</p>
     </div>`;
 }
@@ -3746,7 +3933,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-26-1830';
+const BATIX_VERSION='2026-12-27-1130';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
