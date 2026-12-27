@@ -11,9 +11,16 @@
 <meta name="theme-color" content="#0A0E1C">
 <link id="manifest" rel="manifest">
 <link id="appicon" rel="apple-touch-icon">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Polices servies par Batix lui-même (aucun appel à un serveur tiers) — Inter et Space Grotesk, licence SIL Open Font */
+@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0300-0304,U+0308-030A,U+0327,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02AF,U+1E00-1EFF,U+20A0-20AB,U+20AD-20BF,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/space-grotesk-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0300-0304,U+0308-030A,U+0327,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/space-grotesk-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02AF,U+1E00-1EFF,U+20A0-20AB,U+20AD-20BF,U+2113,U+2C60-2C7F,U+A720-A7FF}
+</style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -792,7 +799,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
       <h1>Le devis est prêt<br>avant de quitter <em>le client.</em></h1>
       <p>Décrivez le chantier à l'écrit, à la voix ou en photo. Batix prépare le devis avec <b>vos</b> prix, le fait signer sur téléphone et le transforme en facture.</p>
       <div class="lp-cta"><button class="btn" onclick="lpGo('signup')">Essayer gratuitement 1 mois</button><button class="btn ghost" onclick="document.getElementById('lp-fonctions').scrollIntoView({behavior:'smooth'})">Voir comment ça marche</button></div>
-      <div class="lp-note">Puis 29,90 € / mois · sans engagement · sur téléphone, tablette et ordinateur</div>
+      <div class="lp-note">Puis 29,90 € HT / mois · sans engagement · sur téléphone, tablette et ordinateur</div>
     </div>
     <div class="lp-mock" aria-hidden="true">
       <div class="lp-mock-say"><span>🎤</span><p>« Peinture murs 20 m² à 25 € le m² et pose de plinthes 10 ml à 8 € »</p></div>
@@ -835,7 +842,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
   <section class="lp-sec" id="lp-tarif">
     <h2>Un seul tarif, tout inclus</h2>
     <div class="lp-price">
-      <div class="lp-price-l"><div class="lp-amount">29,90 € <small>/ mois</small></div><div class="lp-free">✦ 1 mois d'essai gratuit</div>
+      <div class="lp-price-l"><div class="lp-amount">29,90 € <small>HT / mois</small></div><div class="lp-free">✦ 1 mois d'essai gratuit</div>
         <button class="btn block" onclick="lpGo('signup')">Commencer l'essai gratuit</button><small>Sans engagement. Paiement sécurisé par Stripe.</small></div>
       <ul><li>Devis et factures illimités</li><li>Assistant IA inclus : texte, dictée, photo</li><li>Signature en ligne des devis</li><li>Chantiers, brigade, paie</li><li>Comptabilité, trésorerie, relances</li><li>Aide par email</li></ul>
     </div>
@@ -847,7 +854,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
       <details class="aide-q"><summary>Est-ce que ça marche sur mon téléphone ?</summary><p>Oui. Batix s'ouvre dans le navigateur de votre téléphone, de votre tablette ou de votre ordinateur, sans rien installer. Vos données sont les mêmes partout.</p></details>
       <details class="aide-q"><summary>Je suis auto-entrepreneur, c'est prévu ?</summary><p>Oui. La mention « TVA non applicable, art. 293 B du CGI » est gérée, tout comme la TVA à 5,5 %, 10 % ou 20 % si vous y êtes soumis.</p></details>
       <details class="aide-q"><summary>L'IA décide-t-elle de mes prix ?</summary><p>Non. Elle reprend vos prix, ceux de votre bibliothèque ou de vos anciens devis. Quand il n'y a rien, elle vous laisse le prix à saisir ou vous propose une estimation clairement signalée.</p></details>
-      <details class="aide-q"><summary>Comment se passe l'essai ?</summary><p>Vous créez votre espace, vous activez l'essai et vous utilisez tout Batix pendant un mois. L'abonnement à 29,90 € par mois commence ensuite, sans engagement de durée.</p></details>
+      <details class="aide-q"><summary>Comment se passe l'essai ?</summary><p>Vous créez votre espace, vous activez l'essai et vous utilisez tout Batix pendant un mois. L'abonnement à 29,90 € HT par mois commence ensuite, sans engagement de durée.</p></details>
       <details class="aide-q"><summary>Et si j'ai une question ?</summary><p>Écrivez-nous à contact@fixar-pro.fr.</p></details>
     </div>
   </section>
@@ -1013,7 +1020,7 @@ function showPaywall(){
     <h2 style="margin:14px 0 4px;font-size:22px">Activez votre abonnement</h2>
     <p style="color:var(--muted);font-size:14px;margin:0 0 18px">${nom?nom+' — ':''}pour continuer à créer vos devis, factures et chantiers.</p>
     <div style="border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px;background:rgba(255,255,255,.02)">
-      <div style="font-family:'Space Grotesk';font-size:30px;font-weight:700">29,90 € <span style="font-size:15px;color:var(--muted);font-weight:500">/ mois</span></div>
+      <div style="font-family:'Space Grotesk';font-size:30px;font-weight:700">29,90 € <span style="font-size:15px;color:var(--muted);font-weight:500">HT / mois</span></div>
       <div style="color:var(--accent-soft);font-size:13px;font-weight:600;margin-top:4px">✦ 1 mois d'essai gratuit — sans engagement</div>
       <div style="margin-top:14px;display:grid;gap:7px;font-size:13.5px;color:var(--ink)">
         <div>✓ Devis & factures illimités, PDF pro</div>
@@ -3376,7 +3383,7 @@ window.plSave=async(auto)=>{ const btn=$('#pl-save'), msg=$('#pl-msg'); if(!PL||
   _plSaving=false; if(btn){ btn.disabled=false; btn.textContent='Enregistrer'; } };
 
 /* ================= Documents légaux (PROJETS — à faire valider par un professionnel du droit avant le lancement commercial) ================= */
-const LEGAL_VERSION='2026-12-27-projet';
+const LEGAL_VERSION='2026-12-27-projet-2';
 const LG_T=t=>`<mark class="lg-todo">[${t}]</mark>`;
 const LEGAL={
 mentions:{ t:'Mentions légales', h:()=>`
@@ -3406,7 +3413,7 @@ cgv:{ t:'Conditions générales de vente', h:()=>`
 <h2>3. Période d'essai</h2>
 <p>Tout nouvel abonnement commence par une période d'essai gratuite de <b>30 jours</b>, donnant accès à l'ensemble du service. Un moyen de paiement est demandé à l'activation de l'essai. Le Client peut annuler à tout moment pendant l'essai depuis son espace (« Mon entreprise » › « Gérer mon abonnement ») : aucun montant n'est alors prélevé. À défaut d'annulation, l'abonnement payant débute automatiquement à la fin de l'essai. Une seule période d'essai est accordée par entreprise.</p>
 <h2>4. Prix</h2>
-<p>L'abonnement est proposé au prix de <b>29,90 euros par mois</b> ${LG_T('préciser : hors taxes ou toutes taxes comprises, selon le régime de TVA de FIXAR')}. Ce prix comprend l'accès au service, son hébergement, ses mises à jour et l'assistance par courrier électronique. L'assistant de chiffrage est inclus dans la limite d'un nombre raisonnable de demandes par mois, indiqué dans l'application.</p>
+<p>L'abonnement est proposé au prix de <b>29,90 euros hors taxes par mois</b>, auquel s'ajoute la TVA au taux en vigueur (soit 35,88 euros toutes taxes comprises au taux de 20 %). Ce prix comprend l'accès au service, son hébergement, ses mises à jour et l'assistance par courrier électronique. L'assistant de chiffrage est inclus dans la limite d'un nombre raisonnable de demandes par mois, indiqué dans l'application.</p>
 <p>FIXAR peut modifier ses prix. Le Client en est informé par courrier électronique au moins <b>30 jours</b> avant l'entrée en vigueur du nouveau prix et peut résilier sans frais avant cette date.</p>
 <h2>5. Paiement et facturation</h2>
 <p>Le prix est payable d'avance, chaque mois, par prélèvement sur la carte bancaire enregistrée. Les paiements sont traités par le prestataire Stripe ; FIXAR ne conserve pas les numéros de carte. Une facture est mise à disposition pour chaque paiement.</p>
@@ -3480,12 +3487,11 @@ confidentialite:{ t:'Politique de confidentialité', h:()=>`
 <li><b>Stripe</b> — paiement et facturation de l'abonnement.</li>
 <li><b>Anthropic</b> — traitement des demandes adressées à l'assistant de chiffrage (texte et photos transmis par l'utilisateur).</li>
 <li><b>GitHub</b> — hébergement des pages de l'application.</li>
-<li><b>Google Fonts</b> — fourniture des polices de caractères de l'interface, ce qui implique la transmission de l'adresse IP du visiteur. ${LG_T('recommandé : héberger les polices nous-mêmes pour supprimer ce transfert')}</li>
 <li><b>Gandi</b> — messagerie électronique de l'assistance.</li></ul>
 <h2>5. Transferts hors de l'Union européenne</h2>
-<p>Certains prestataires (Anthropic, GitHub, Stripe, Google) sont établis aux États-Unis ou peuvent y traiter des données. Ces transferts sont encadrés par les clauses contractuelles types de la Commission européenne ou par le cadre de protection des données UE–États-Unis lorsque le prestataire y adhère. ${LG_T('à vérifier prestataire par prestataire')}</p>
+<p>Certains prestataires (Anthropic, GitHub, Stripe) sont établis aux États-Unis ou peuvent y traiter des données. Ces transferts sont encadrés par les clauses contractuelles types de la Commission européenne ou par le cadre de protection des données UE–États-Unis lorsque le prestataire y adhère. ${LG_T('à vérifier prestataire par prestataire')}</p>
 <h2>6. Cookies et stockage sur l'appareil</h2>
-<p>Batix n'utilise ni cookie publicitaire ni outil de mesure d'audience. L'application enregistre sur votre appareil uniquement ce qui est nécessaire à son fonctionnement : maintien de votre connexion, préférences d'affichage et brouillons de plans en cours. Ces éléments ne nécessitent pas de consentement. La page de paiement est fournie par Stripe, qui peut déposer ses propres cookies de sécurité.</p>
+<p>Batix n'utilise ni cookie publicitaire ni outil de mesure d'audience, et ses polices de caractères sont servies par l'application elle-même. L'application enregistre sur votre appareil uniquement ce qui est nécessaire à son fonctionnement : maintien de votre connexion, préférences d'affichage et brouillons de plans en cours. Ces éléments ne nécessitent pas de consentement. La page de paiement est fournie par Stripe, qui peut déposer ses propres cookies de sécurité.</p>
 <h2>7. Sécurité</h2>
 <p>Les échanges sont chiffrés (HTTPS). Les données de chaque entreprise sont cloisonnées par des règles d'accès appliquées au niveau de la base de données ; les mots de passe ne sont jamais conservés en clair ; les clés techniques sont stockées côté serveur.</p>
 <h2>8. Vos droits</h2>
@@ -3638,7 +3644,7 @@ function viewSettings(){
     ${sec('🛡️','Assurance décennale',"Mention obligatoire sur les devis du bâtiment.",`
       <label class="fld"><span>Compagnie + n° de contrat</span><input class="inp" id="s-assur" placeholder="Ex : AXA — n° 12345678" value="${esc(c.assurance||'')}"></label>`)}
     ${sec('💳','Abonnement Batix',esc(stLbl)+(SUB_OK.includes(st)?' — merci de votre confiance.':''),`
-      <div class="ent-row"><div><div class="ent-price">29,90 € <small>/ mois</small></div><div class="muted" style="font-size:12.5px">Devis, factures, chantiers et assistant IA.</div></div>
+      <div class="ent-row"><div><div class="ent-price">29,90 € <small>HT / mois</small></div><div class="muted" style="font-size:12.5px">Devis, factures, chantiers et assistant IA.</div></div>
       ${SUB_OK.includes(st)||st==='past_due'
         ? `<button class="btn ghost sm" id="sub-btn" onclick="openPortal('sub-btn')">Gérer mon abonnement</button>`
         : `<button class="btn sm" id="sub-btn" onclick="startCheckout('sub-btn')">${st==='canceled'?'Réactiver mon abonnement':"S'abonner"}</button>`}</div>
@@ -3933,7 +3939,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-27-1130';
+const BATIX_VERSION='2026-12-27-1300';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();

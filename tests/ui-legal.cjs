@@ -20,7 +20,7 @@ const { chromium } = require('playwright'); const assert = require('assert'); co
     assert.ok(docs.find(d => d.k === 'mentions').todo >= 5);
     // faits propres à Batix repris dans les textes
     const txt = await p.evaluate(() => LEGAL_ORDER.map(k => { openLegal(k); return document.getElementById('lg-body').textContent; }).join('\n'));
-    for (const w of ['105 512 776', '29,90 euros par mois', '30 jours', 'Supabase', 'Stripe', 'Anthropic', 'article 28', 'CNIL', 'contact@fixar-pro.fr', 'porteurs']) assert.ok(txt.includes(w), w);
+    for (const w of ['105 512 776', '29,90 euros hors taxes par mois', '35,88', '30 jours', 'Supabase', 'Stripe', 'Anthropic', 'article 28', 'CNIL', 'contact@fixar-pro.fr', 'porteurs']) assert.ok(txt.includes(w), w);
     await p.keyboard.press('Escape'); assert.ok(!(await p.locator('#legal.on').count()));
     // vitrine : liens du pied de page
     await p.goto(file); await p.waitForTimeout(200); assert.equal(await p.locator('.lp-legal a').count(), 5);
@@ -36,6 +36,12 @@ const { chromium } = require('playwright'); const assert = require('assert'); co
     assert.equal(calls.length, 1); assert.equal(calls[0].data.cgu_version, await p.evaluate(() => LEGAL_VERSION)); assert.ok(Math.abs(Date.now() - Date.parse(calls[0].data.cgu_accepted_at)) < 60000);
     // connexion : pas de case
     await p.goto(file); await p.evaluate(() => lpGo('login')); assert.ok(!(await p.locator('#cgu-fld').isVisible()));
+    // polices : servies par Batix, aucun appel à Google
+    const src = require('fs').readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); assert.ok(!/fonts\.googleapis|fonts\.gstatic/.test(src));
+    for (const f of src.match(/fonts\/[a-z-]+\.woff2/g)) assert.ok(require('fs').statSync(path.join(__dirname, '..', f)).size > 10000, f);
+    const fonts = await p.evaluate(async () => { await document.fonts.ready; await Promise.all([document.fonts.load('600 16px Inter', 'é€'), document.fonts.load('700 16px "Space Grotesk"', 'é€'), document.fonts.load('400 16px Inter', 'Привет')]); return [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')); });
+    assert.ok(fonts.includes('Inter') && fonts.includes('Space Grotesk'), JSON.stringify(fonts)); assert.ok(fonts.filter(f => f === 'Inter').length >= 2);
+    assert.ok(!(await p.evaluate(() => LEGAL_ORDER.map(k => LEGAL[k].h()).join('')).then(x => /Google/.test(x))));
     assert.deepEqual(errs, []);
     console.log('LEGAL OK', JSON.stringify(docs.map(d => [d.k, d.len, d.todo])));
   } catch (e) { console.error('ECHEC', e.message.split('\n').slice(0, 6).join(' | '), errs); process.exitCode = 1; }
