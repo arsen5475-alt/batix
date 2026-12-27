@@ -1,4 +1,4 @@
-// Crée une session Stripe Checkout pour l'abonnement Batix (29,90 € HT/mois + TVA 20 %, essai 30 j)
+// Crée une session Stripe Checkout pour l'abonnement FIXAR Devis (29,90 € HT/mois + TVA 20 %, essai 30 j)
 // VERSION 4 — PRÉPARÉE POUR LE PASSAGE EN PRODUCTION, PAS ENCORE DÉPLOYÉE (la version en ligne est index.deployed-v3.ts).
 // Nouveautés : prix hors taxes + TVA 20 % ajoutée, adresse de facturation et n° de TVA du client demandés (factures conformes),
 // et client Stripe recréé tout seul s'il vient de l'autre mode (test -> réel).
@@ -47,8 +47,8 @@ async function priceId(): Promise<string> {
   const found = await stripe('prices?lookup_keys[]=batix_monthly_ht&limit=1', undefined, 'GET');
   if (found.data && found.data.length) return found.data[0].id;
   const prods = await stripe('products?limit=100&active=true', undefined, 'GET');
-  const prod = (prods.data || []).find((p: { name: string }) => p.name === 'Batix')
-    || await stripe('products', { name: 'Batix', description: 'Abonnement Batix — devis, factures, chantiers' });
+  const prod = (prods.data || []).find((p: { name: string }) => p.name === 'FIXAR Devis')
+    || await stripe('products', { name: 'FIXAR Devis', description: 'Abonnement FIXAR Devis — devis, factures, chantiers' });
   const price = await stripe('prices', {
     unit_amount: '2990', currency: 'eur', tax_behavior: 'exclusive', 'recurring[interval]': 'month', product: prod.id, lookup_key: 'batix_monthly_ht',
   });
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
     let customer = comp.stripe_customer_id;
     if (customer && !(await customerOk(customer))) customer = null;   // identifiant du mode test resté en base après le passage en réel
     if (!customer) {
-      const c = await stripe('customers', { name: comp.nom || 'Batix', ...(comp.email ? { email: comp.email } : {}), 'metadata[company_id]': comp.id });
+      const c = await stripe('customers', { name: comp.nom || 'FIXAR Devis', ...(comp.email ? { email: comp.email } : {}), 'metadata[company_id]': comp.id });
       customer = c.id;
       await supa('companies?id=eq.' + comp.id, 'PATCH', { stripe_customer_id: customer });
     }

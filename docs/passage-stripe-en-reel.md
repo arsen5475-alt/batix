@@ -1,11 +1,11 @@
-# Batix — passage de Stripe du mode test au mode réel
+# FIXAR Devis — passage de Stripe du mode test au mode réel
 
 À faire le jour où le Kbis de FIXAR est reçu et le compte Stripe activé. Compter une heure.
 Les clés secrètes ne se collent jamais dans une conversation ni dans le code : uniquement dans les secrets Supabase.
 
 ## Avant
 - [ ] Compte Stripe « Fixar » activé (Kbis, IBAN professionnel, identité du dirigeant).
-- [ ] Dans Stripe › Paramètres › Informations publiques : nom « Batix », adresse, e-mail contact@fixar-pro.fr.
+- [ ] Dans Stripe › Paramètres › Informations publiques : nom « FIXAR Devis », adresse, e-mail contact@fixar-pro.fr.
 - [ ] Dans Stripe › Paramètres › Facturation › Factures : numéro de TVA de FIXAR renseigné (il apparaît sur les factures).
 - [ ] Textes légaux validés et complétés (passages surlignés), bandeau « Projet » retiré.
 
@@ -24,7 +24,7 @@ Les clés secrètes ne se collent jamais dans une conversation ni dans le code :
 
 ## Vérification
 - [ ] Créer un compte neuf, activer l'essai avec une vraie carte : la page Stripe affiche « 29,90 € HT + TVA 5,98 € = 35,88 € » et « 30 jours gratuits ».
-- [ ] Retour dans Batix : l'accès s'ouvre (statut `trialing`).
+- [ ] Retour dans FIXAR Devis : l'accès s'ouvre (statut `trialing`).
 - [ ] « Mon entreprise » › « Gérer mon abonnement » : le portail s'ouvre, l'annulation fonctionne.
 - [ ] Annuler cet abonnement d'essai pour ne pas être prélevé.
 

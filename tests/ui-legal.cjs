@@ -29,6 +29,9 @@ const { chromium } = require('playwright'); const assert = require('assert'); co
     // export : toutes les familles de données annoncées dans les CGV y figurent
     const exp = await p.evaluate(async () => { const o = window.dlFile, c = S.company; let out; S.company = { id: 'c1', nom: 'T' }; window.dlFile = (n, x) => { out = JSON.parse(x); }; await exportBackup(); window.dlFile = o; S.company = c; return out ? Object.keys(out) : null; });
     for (const k of ['company', 'clients', 'devis', 'factures', 'depenses', 'heures', 'ouvriers', 'paies', 'rapports', 'photos', 'events', 'biblio', 'plans']) assert.ok(exp && exp.includes(k), k);
+    // nom : FIXAR Devis partout, plus aucune mention visible de l'ancien nom ; engagement de séparation présent
+    assert.ok(txt.includes('FIXAR Devis') && txt.includes('plateforme de mise en relation')); assert.ok(!/batix/i.test(txt));
+    assert.ok(!/batix/i.test(await p.evaluate(() => [document.title, document.getElementById('landing').textContent, document.getElementById('auth').textContent].join(' ').replace(/https?:\S+/g, ''))));
     // vitrine : liens du pied de page
     await p.goto(file); await p.waitForTimeout(200); assert.equal(await p.locator('.lp-legal a').count(), 5);
     await p.locator('.lp-legal a', { hasText: 'Confidentialité' }).click(); assert.equal(await p.locator('#lg-body h1').textContent(), 'Politique de confidentialité');
