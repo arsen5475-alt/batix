@@ -1833,10 +1833,11 @@ function viewCompta(){
   const net=recettes-cotis-depTot-moTot;
   const mca=monthlyEncaisse(); const maxV=Math.max(1,...mca.map(x=>x.val));
   const chartBars=mca.map(x=>`<div class="bar"><div class="val">${x.val?new Intl.NumberFormat('fr-FR').format(Math.round(x.val)):''}</div><div class="b" style="height:${x.val?Math.max(3,Math.round(x.val/maxV*100)):0}%"></div><div class="lab">${x.label}</div></div>`).join('');
-  const lignes=paid.length?paid.map(f=>{
+  const paidArch=paid.filter(f=>f.archivee), paidVis=paid.filter(f=>!f.archivee);
+  const lignes=paid.length?paidVis.map(f=>{
     const hue=clientHue(f.clients?.nom||f.numero||'');
     return `<div class="ch-row"><div style="display:flex;align-items:center;gap:11px"><div class="ch-av" style="background:linear-gradient(135deg,hsl(${hue},55%,52%),hsl(${(hue+40)%360},50%,42%))">${esc(clientInitials(f.clients?.nom||f.numero))}</div><div><div class="nm">${esc(f.numero)}</div><div class="mt">${esc(f.clients?.nom||'—')} · ${fdate(f.date_facture)}</div></div></div><div class="amt" style="color:var(--ok)">${eur(f.total)}</div><div></div></div>`;
-  }).join(''):`<div class="empty"><b>Aucune recette encaissée</b>Marquez une facture « Payée » pour la voir ici.</div>`;
+  }).join('')+(paidArch.length?`<div class="ch-row"><div class="mt">Factures archivées (${paidArch.length})</div><div class="amt" style="color:var(--ok)">${eur(paidArch.reduce((s,f)=>s+(+f.total||0),0))}</div><div></div></div>`:''):`<div class="empty"><b>Aucune recette encaissée</b>Marquez une facture « Payée » pour la voir ici.</div>`;
   $('#view').innerHTML=`
     <div class="sec-head"><h2>Comptabilité</h2><button class="btn ghost sm" onclick="exportCompta()">⬇ Export comptable (CSV)</button></div>
     <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
@@ -2415,15 +2416,22 @@ window.delFacture = async (id)=>{
   try{ await db('factures',{method:'DELETE',query:`?id=eq.${id}`}); S.factures=S.factures.filter(x=>x.id!==id); viewFactures(); }
   catch(e){ alert(e.message); }
 };
+/* Une facture émise ne se supprime pas (numérotation, conservation) : on la range, elle reste comptée dans la Comptabilité. */
+window.archFacture = async (id,on)=>{
+  const f=S.factures.find(x=>x.id===id); if(!f) return;
+  if(on&&f.statut!=='payee'&&!confirm(`La facture ${f.numero} n'est pas payée. L'archiver quand même ?`)) return;
+  try{ await db('factures',{method:'PATCH',query:`?id=eq.${id}`,body:{archivee:on}}); f.archivee=on; if(!on&&!S.factures.some(x=>x.archivee)) _facFilter='all'; viewFactures(); }
+  catch(e){ alert(e.message); }
+};
 let _facFilter='all';
 window.setFacFilter=f=>{ _facFilter=f; viewFactures(); };
 function viewFactures(){
-  const fac=S.factures;
+  const arch=S.factures.filter(f=>f.archivee), fac=S.factures.filter(f=>!f.archivee);
   const totFac=fac.reduce((s,f)=>s+(+f.total||0),0);
   const encaisse=fac.filter(f=>f.statut==='payee').reduce((s,f)=>s+(+f.total||0),0);
   const attente=totFac-encaisse;
   const labels={creee:'Créée',payee:'Payée',impayee:'Impayée'};
-  const list=fac.filter(f=>_facFilter==='all'||(_facFilter==='paid'?f.statut==='payee':f.statut!=='payee'));
+  const list=_facFilter==='arch'?arch:fac.filter(f=>_facFilter==='all'||(_facFilter==='paid'?f.statut==='payee':f.statut!=='payee'));
   const t=today();
   const card=f=>{
     const nom=f.clients?.nom||'—'; const ini=nom.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
@@ -2441,13 +2449,13 @@ function viewFactures(){
         ${f.statut!=='payee'
           ? `<button class="fc-b pay" onclick="setFacturePaid('${f.id}')">✓ Marquer payée</button>`
           : `<button class="fc-b" onclick="setFactureUnpaid('${f.id}')" title="Annuler le paiement">↺ Non payée</button>`}
-        <button class="fc-b del" onclick="delFacture('${f.id}')" title="Supprimer">🗑</button>
+        ${f.statut==='brouillon'?`<button class="fc-b del" onclick="delFacture('${f.id}')" title="Supprimer">🗑</button>`:`<button class="fc-b" onclick="archFacture('${f.id}',${!f.archivee})">${f.archivee?'Remettre':'Archiver'}</button>`}
       </div>
     </div>`;
   };
   const nPaid=fac.filter(f=>f.statut==='payee').length;
-  const tabs=`<div class="fc-tabs">${[['all','Toutes',fac.length],['due','À encaisser',fac.length-nPaid],['paid','Payées',nPaid]].map(([k,l,n])=>`<button class="${_facFilter===k?'on':''}" onclick="setFacFilter('${k}')">${l} <span>${n}</span></button>`).join('')}</div>`;
-  const rows = fac.length
+  const tabs=`<div class="fc-tabs">${[['all','Toutes',fac.length],['due','À encaisser',fac.length-nPaid],['paid','Payées',nPaid],...(arch.length?[['arch','Archivées',arch.length]]:[])].map(([k,l,n])=>`<button class="${_facFilter===k?'on':''}" onclick="setFacFilter('${k}')">${l} <span>${n}</span></button>`).join('')}</div>`;
+  const rows = S.factures.length
     ? (list.length?`<div class="fc-list">${list.map(card).join('')}</div>`:`<div class="empty"><b>Rien ici</b>Aucune facture dans ce filtre.</div>`)
     : `<div class="empty"><b>Aucune facture</b>Créez une facture depuis un devis accepté (onglet Devis → « Facture »).</div>`;
   $('#view').innerHTML = `
@@ -2458,7 +2466,7 @@ function viewFactures(){
       <div class="${attente>0?'due':''}"><span>À encaisser</span><b>${eur(attente)}</b><i>${fac.length-fac.filter(f=>f.statut==='payee').length} en attente</i></div>
     </div>
     <div class="fc-prog"><div style="width:${totFac?Math.round(encaisse/totFac*100):0}%"></div></div>
-    ${fac.length?tabs:''}
+    ${S.factures.length?tabs:''}
     ${rows}`;
 }
 window.openFacture = id=>{
@@ -3970,7 +3978,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-27-1830';
+const BATIX_VERSION='2026-12-27-1845';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
