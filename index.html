@@ -836,7 +836,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,106,43,.10),tra
   <section class="lp-sec lp-trust">
     <div><b>🔒 Vos données restent à vous</b><p>Chaque entreprise ne voit que ses devis, ses factures et ses clients.</p></div>
     <div><b>🇪🇺 Hébergé en Europe</b><p>Base de données située en France (Paris).</p></div>
-    <div><b>💾 Sauvegarde</b><p>Sauvegarde quotidienne, et export complet de vos données quand vous voulez.</p></div>
+    <div><b>💾 Export</b><p>Téléchargez vos données quand vous voulez : devis, factures, clients, plans, chantiers.</p></div>
   </section>
 
   <section class="lp-sec" id="lp-tarif">
@@ -1052,8 +1052,9 @@ window.exportCompta=()=>{
   const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
   dlFile('batix-comptabilite-'+today()+'.csv',csv,'text/csv;charset=utf-8');
 };
-window.exportBackup=()=>{
-  const data={exported:new Date().toISOString(),company:S.company,clients:S.clients,devis:S.devis,factures:S.factures,depenses:S.depenses,heures:S.heures,photos:S.photos,events:S.events,biblio:S.biblio};
+window.exportBackup=async()=>{
+  let plans=[]; try{ plans=await db('plans',{query:`?select=*&company_id=eq.${S.company.id}`})||[]; }catch(e){ alert('Export interrompu : vos plans n\'ont pas pu être lus. Vérifiez la connexion et réessayez.'); return; }
+  const data={exported:new Date().toISOString(),format:'batix-export-2',company:S.company,clients:S.clients,devis:S.devis,factures:S.factures,depenses:S.depenses,heures:S.heures,ouvriers:S.ouvriers,paies:S.paies,rapports:S.rapports||[],photos:S.photos,events:S.events,biblio:S.biblio,plans};
   dlFile('batix-sauvegarde-'+today()+'.json',JSON.stringify(data,null,2),'application/json');
 };
 (function initPWA(){
@@ -3383,7 +3384,7 @@ window.plSave=async(auto)=>{ const btn=$('#pl-save'), msg=$('#pl-msg'); if(!PL||
   _plSaving=false; if(btn){ btn.disabled=false; btn.textContent='Enregistrer'; } };
 
 /* ================= Documents légaux (PROJETS — à faire valider par un professionnel du droit avant le lancement commercial) ================= */
-const LEGAL_VERSION='2026-12-27-projet-2';
+const LEGAL_VERSION='2026-12-27-projet-3';
 const LG_T=t=>`<mark class="lg-todo">[${t}]</mark>`;
 const LEGAL={
 mentions:{ t:'Mentions légales', h:()=>`
@@ -3396,7 +3397,7 @@ mentions:{ t:'Mentions légales', h:()=>`
 <li>Directeur de la publication : ${LG_T('prénom et nom du président de FIXAR')}</li></ul>
 <h2>Hébergement</h2>
 <p><b>Pages du site et de l'application</b> : GitHub, Inc. (service GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis — <span class="lg-nb">support.github.com</span>.</p>
-<p><b>Base de données, comptes et fichiers</b> : Supabase, Inc., 970 Toa Payoh North #07-04, Singapour 318992 — données hébergées dans l'Union européenne (région de Paris) — <span class="lg-nb">supabase.com/support</span>.</p>
+<p><b>Base de données, comptes et fichiers</b> : Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513 — données stockées en France (région de Paris) — <span class="lg-nb">legal@supabase.io</span>.</p>
 <h2>Propriété intellectuelle</h2>
 <p>La marque Batix, le logiciel, son interface, ses textes et ses éléments graphiques sont la propriété de FIXAR. Toute reproduction ou réutilisation sans autorisation écrite est interdite. Les devis, factures, plans, photos et autres contenus créés par un client dans son espace restent sa propriété.</p>
 <h2>Signaler un contenu ou un problème</h2>
@@ -3417,26 +3418,37 @@ cgv:{ t:'Conditions générales de vente', h:()=>`
 <p>FIXAR peut modifier ses prix. Le Client en est informé par courrier électronique au moins <b>30 jours</b> avant l'entrée en vigueur du nouveau prix et peut résilier sans frais avant cette date.</p>
 <h2>5. Paiement et facturation</h2>
 <p>Le prix est payable d'avance, chaque mois, par prélèvement sur la carte bancaire enregistrée. Les paiements sont traités par le prestataire Stripe ; FIXAR ne conserve pas les numéros de carte. Une facture est mise à disposition pour chaque paiement.</p>
-<p>En cas d'échec de paiement, FIXAR en informe le Client et peut suspendre l'accès au service jusqu'à régularisation ; les données du Client sont conservées pendant la suspension dans les conditions de l'article 8. Tout retard de paiement entraîne de plein droit des pénalités calculées au taux de ${LG_T('taux des pénalités de retard — au minimum trois fois le taux d\'intérêt légal')} ainsi qu'une indemnité forfaitaire pour frais de recouvrement de 40 euros.</p>
+<p>En cas d'échec de paiement, FIXAR en informe le Client et peut suspendre l'accès au service jusqu'à régularisation ; les données du Client sont conservées pendant la suspension dans les conditions de l'article 8. Toute somme non réglée à la date de règlement figurant sur la facture entraîne de plein droit, dès le jour suivant et sans rappel, des pénalités de retard au taux d'intérêt appliqué par la Banque centrale européenne à son opération de refinancement la plus récente, majoré de 10 points de pourcentage, ainsi qu'une indemnité forfaitaire pour frais de recouvrement de 40 euros (article L. 441-10 du code de commerce).</p>
 <h2>6. Durée, renouvellement et résiliation</h2>
 <p>L'abonnement est conclu pour une durée d'un mois, renouvelée tacitement de mois en mois, <b>sans engagement de durée</b>. Le Client peut résilier à tout moment depuis son espace ; la résiliation prend effet à la fin de la période mensuelle en cours, qui reste due et n'est pas remboursée au prorata.</p>
 <p>FIXAR peut résilier l'abonnement avec un préavis de 30 jours, ou sans préavis en cas de manquement grave du Client (défaut de paiement persistant, usage illicite ou portant atteinte à la sécurité du service).</p>
-<h2>7. Absence de droit de rétractation</h2>
-<p>Le service étant réservé aux professionnels, le droit de rétractation prévu par le code de la consommation ne s'applique pas. La période d'essai gratuite permet au Client d'évaluer le service avant tout paiement. ${LG_T('à faire confirmer par le juriste, notamment pour les très petites entreprises')}</p>
-<h2>8. Données à la fin de l'abonnement</h2>
-<p>Pendant toute la durée de l'abonnement, le Client peut télécharger ses devis et factures au format PDF. Après la fin de l'abonnement, les données restent conservées et récupérables sur demande pendant <b>${LG_T('durée proposée : 90 jours')}</b>, puis sont supprimées, sauf obligation légale de conservation. Le Client reste seul responsable de la conservation de ses propres documents comptables pendant les durées imposées par la loi.</p>
+<h2>7. Droit de rétractation</h2>
+<p>Le service est souscrit en ligne par des professionnels : le droit de rétractation des consommateurs ne s'applique pas. La période d'essai gratuite permet au Client d'évaluer le service avant tout paiement.</p>
+<p>Par exception, lorsque le contrat est conclu <b>hors établissement</b> (par exemple à la suite d'un démarchage sur un chantier ou dans les locaux du Client), que le Client emploie cinq salariés au plus et que l'objet du contrat n'entre pas dans le champ de son activité principale, il dispose d'un délai de 14 jours pour se rétracter (articles L. 221-3 et L. 221-18 du code de la consommation), par simple message à <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a>.</p>
+<h2>8. Récupération des données et changement de fournisseur</h2>
+<p>Pendant l'abonnement, le Client peut à tout moment télécharger ses devis et factures en PDF, sa comptabilité au format CSV et l'ensemble de ses données au format JSON (« Mon entreprise » › « Télécharger la sauvegarde »). Il lui est recommandé de le faire régulièrement.</p>
+<p>Conformément au règlement (UE) 2023/2854 sur les données, le Client peut changer de fournisseur, rapatrier ses données ou en demander l'effacement, selon les modalités suivantes :</p>
+<ul><li><b>Demande</b> : par courrier électronique, sans motif. Aucun préavis n'est exigé ; en tout état de cause, il ne peut dépasser deux mois.</li>
+<li><b>Transition</b> : 30 jours calendaires au plus. FIXAR apporte une assistance raisonnable, maintient le service et sa sécurité et signale les risques connus pour la continuité. Si ce délai est techniquement impossible à tenir, FIXAR en informe et le justifie sous 14 jours ouvrables et propose un autre délai, de sept mois au plus. Le Client peut prolonger la transition une fois.</li>
+<li><b>Données exportables</b> : fiche entreprise, clients, devis et leurs lignes, factures, dépenses, heures, ouvriers, paies, rapports de chantier, agenda, bibliothèque de prix, plans, ainsi que les photos, justificatifs et logo, transmis sur demande. Sont exclus les éléments internes au fonctionnement de Batix (code, réglages techniques, journaux de sécurité).</li>
+<li><b>Récupération</b> : les données restent récupérables sur demande pendant <b>90 jours</b> après la fin du contrat ou de la transition.</li>
+<li><b>Effacement</b> : à l'issue de ce délai, elles sont intégralement effacées, sauf obligation légale de conservation. Le Client peut demander un effacement anticipé.</li>
+<li><b>Frais</b> : aucun frais n'est facturé au titre du changement de fournisseur.</li>
+<li><b>Fin du contrat</b> : le contrat prend fin lorsque le changement est achevé ou, si le Client demande seulement l'effacement, à la fin du préavis ; FIXAR le lui confirme.</li></ul>
+<p>Le Client reste responsable de la conservation de ses propres documents comptables pendant les durées imposées par la loi.</p>
 <h2>9. Disponibilité et assistance</h2>
 <p>FIXAR met en œuvre les moyens raisonnables pour assurer l'accès au service 24 heures sur 24, sans garantir une disponibilité ininterrompue. Des interruptions pour maintenance ou liées aux prestataires techniques peuvent survenir. L'assistance est assurée par courrier électronique à <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a>.</p>
 <h2>10. Responsabilité</h2>
 <p>Batix est un outil d'aide. <b>Le Client reste seul responsable</b> du contenu, de l'exactitude et de la conformité de ses devis et factures (prix, quantités, taux de TVA, mentions obligatoires, assurances), ainsi que des relevés, plans et quantités qu'il établit. Les propositions de l'assistant de chiffrage et les quantités calculées à partir des plans sont indicatives et doivent être vérifiées avant tout envoi à un client final.</p>
-<p>Batix n'est ni un logiciel de comptabilité certifié, ni une plateforme agréée de facturation électronique. Le Client fait son affaire du respect de ses obligations en matière de facturation électronique. ${LG_T('à adapter si Batix se raccorde à une plateforme agréée')}</p>
+<p>Batix n'est ni un logiciel de comptabilité certifié, ni une plateforme agréée de facturation électronique. Le Client fait son affaire du respect de ses obligations en matière de facturation électronique.</p>
 <p>FIXAR est tenue d'une obligation de moyens. Sa responsabilité ne peut être engagée que pour les dommages directs et prévisibles résultant d'une faute prouvée ; elle est limitée, tous préjudices confondus, au montant des sommes payées par le Client au cours des douze mois précédant le fait générateur. Les pertes d'exploitation, de chiffre d'affaires, de clientèle ou de chance ne donnent pas lieu à indemnisation. Ces limites ne s'appliquent pas en cas de faute lourde ou intentionnelle ni dans les cas où la loi les interdit.</p>
 <h2>11. Données personnelles</h2>
 <p>Les traitements réalisés par FIXAR pour son propre compte sont décrits dans la Politique de confidentialité. Pour les données que le Client enregistre dans Batix (ses clients, ses salariés, ses chantiers), FIXAR agit en qualité de sous-traitant dans les conditions de l'Accord de sous-traitance des données, qui fait partie intégrante du contrat.</p>
 <h2>12. Modification des conditions</h2>
 <p>FIXAR peut faire évoluer les présentes conditions. Le Client est informé de toute modification substantielle au moins 30 jours avant son entrée en vigueur et peut résilier sans frais s'il la refuse.</p>
 <h2>13. Droit applicable et litiges</h2>
-<p>Le contrat est soumis au droit français. À défaut d'accord amiable, tout litige relève de la compétence exclusive du tribunal de commerce de ${LG_T('ville du siège de FIXAR')}.</p>` },
+<p>Le contrat est soumis au droit français. Les parties recherchent d'abord une solution amiable.</p>
+<p><b>SI LE CLIENT A CONTRACTÉ EN QUALITÉ DE COMMERÇANT, TOUT LITIGE RELÈVE DE LA COMPÉTENCE EXCLUSIVE DE LA JURIDICTION COMMERCIALE DU SIÈGE DE FIXAR (${LG_T('ville du siège ; à Marseille : tribunal des activités économiques de Marseille')}).</b> Dans les autres cas, notamment lorsque le Client est artisan sans être commerçant, la juridiction compétente est déterminée par les règles de droit commun.</p>` },
 
 cgu:{ t:'Conditions générales d\'utilisation', h:()=>`
 <p class="lg-lead">Les présentes conditions fixent les règles d'utilisation du service Batix. Elles s'appliquent à toute personne qui crée un compte ou utilise un espace Batix.</p>
@@ -3453,7 +3465,7 @@ cgu:{ t:'Conditions générales d\'utilisation', h:()=>`
 <h2>6. Plans et quantités</h2>
 <p>Les surfaces, longueurs et quantités calculées à partir d'un plan résultent des mesures saisies par l'utilisateur et de calculs géométriques. Elles sont indicatives et doivent être contrôlées sur place. Le module ne se prononce pas sur la structure du bâtiment : avant toute démolition, l'utilisateur vérifie lui-même la nature des murs (porteurs ou non) et les autorisations nécessaires.</p>
 <h2>7. Signature en ligne des devis</h2>
-<p>Batix permet d'adresser à un client final un lien pour accepter un devis en ligne. Il s'agit d'un procédé de signature électronique simple, qui conserve la date d'acceptation et les informations fournies par le signataire. ${LG_T('niveau de preuve à faire qualifier par le juriste')} L'utilisateur reste libre de recourir à tout autre mode de signature.</p>
+<p>Batix permet d'adresser à un client final un lien pour accepter un devis en ligne. Il s'agit d'un procédé de signature électronique simple, qui conserve la date d'acceptation et les informations fournies par le signataire. Une signature simple est recevable comme preuve, mais ne bénéficie pas de la présomption de fiabilité réservée à la signature électronique qualifiée : en cas de contestation, il appartient à celui qui s'en prévaut d'en démontrer la fiabilité. Pour un chantier important, une signature manuscrite ou qualifiée est recommandée. L'utilisateur reste libre de recourir à tout autre mode de signature.</p>
 <h2>8. Disponibilité</h2>
 <p>Le service est accessible en ligne depuis un navigateur récent. FIXAR peut l'interrompre temporairement pour maintenance ou sécurité et s'efforce d'en limiter la durée. Certaines fonctions (dictée, appareil photo) dépendent de l'appareil et du navigateur de l'utilisateur.</p>
 <h2>9. Suspension et fermeture</h2>
@@ -3477,19 +3489,19 @@ confidentialite:{ t:'Politique de confidentialité', h:()=>`
 <tr><td>Date et version des conditions acceptées</td><td>Preuve de l'acceptation du contrat</td><td>Intérêt légitime</td></tr></tbody></table>
 <p>Nous ne vendons aucune donnée et ne faisons pas de publicité ciblée. Les numéros de carte bancaire sont saisis directement auprès de Stripe : FIXAR n'y a pas accès.</p>
 <h2>3. Durées de conservation</h2>
-<ul><li>Données du compte : pendant la durée de l'abonnement, puis ${LG_T('durée proposée : 90 jours')} après sa fin.</li>
+<ul><li>Données du compte : pendant la durée de l'abonnement, puis 90 jours après sa fin.</li>
 <li>Factures d'abonnement et pièces comptables : 10 ans.</li>
-<li>Journaux techniques : ${LG_T('durée proposée : 12 mois au plus')}.</li>
-<li>Échanges avec l'assistance : ${LG_T('durée proposée : 3 ans après le dernier contact')}.</li></ul>
+<li>Journaux techniques : 12 mois au plus.</li>
+<li>Échanges avec l'assistance : 3 ans après le dernier contact.</li></ul>
 <h2>4. Destinataires et prestataires</h2>
 <p>Les données sont accessibles aux seules personnes habilitées de FIXAR et aux prestataires suivants, dans la limite de leur mission :</p>
-<ul><li><b>Supabase</b> — hébergement de la base de données, des comptes et des fichiers (Union européenne, région de Paris).</li>
+<ul><li><b>Supabase</b> — hébergement de la base de données, des comptes et des fichiers (stockage en France, région de Paris ; société établie à Singapour).</li>
 <li><b>Stripe</b> — paiement et facturation de l'abonnement.</li>
 <li><b>Anthropic</b> — traitement des demandes adressées à l'assistant de chiffrage (texte et photos transmis par l'utilisateur).</li>
 <li><b>GitHub</b> — hébergement des pages de l'application.</li>
 <li><b>Gandi</b> — messagerie électronique de l'assistance.</li></ul>
 <h2>5. Transferts hors de l'Union européenne</h2>
-<p>Certains prestataires (Anthropic, GitHub, Stripe) sont établis aux États-Unis ou peuvent y traiter des données. Ces transferts sont encadrés par les clauses contractuelles types de la Commission européenne ou par le cadre de protection des données UE–États-Unis lorsque le prestataire y adhère. ${LG_T('à vérifier prestataire par prestataire')}</p>
+<p>Certains prestataires sont établis ou peuvent traiter des données hors de l'Union européenne : aux États-Unis (Anthropic, GitHub, Stripe) et à Singapour (Supabase). Ces transferts sont encadrés, selon le cas, par les clauses contractuelles types de la Commission européenne ou par une décision d'adéquation. ${LG_T('garantie à confirmer pour chaque prestataire')}</p>
 <h2>6. Cookies et stockage sur l'appareil</h2>
 <p>Batix n'utilise ni cookie publicitaire ni outil de mesure d'audience, et ses polices de caractères sont servies par l'application elle-même. L'application enregistre sur votre appareil uniquement ce qui est nécessaire à son fonctionnement : maintien de votre connexion, préférences d'affichage et brouillons de plans en cours. Ces éléments ne nécessitent pas de consentement. La page de paiement est fournie par Stripe, qui peut déposer ses propres cookies de sécurité.</p>
 <h2>7. Sécurité</h2>
@@ -3515,21 +3527,21 @@ dpa:{ t:'Accord de sous-traitance des données', h:()=>`
 <h2>4. Confidentialité</h2>
 <p>Les personnes autorisées à accéder aux données sont soumises à une obligation de confidentialité et n'y accèdent que lorsque c'est nécessaire à l'exploitation, à la sécurité ou à l'assistance demandée par le client.</p>
 <h2>5. Sécurité</h2>
-<p>Le Sous-traitant met en œuvre notamment : le chiffrement des échanges ; le cloisonnement des données par entreprise au niveau de la base de données ; le chiffrement des mots de passe ; la conservation des clés techniques côté serveur ; les sauvegardes assurées par l'hébergeur ; la journalisation des accès techniques.</p>
+<p>Le Sous-traitant met en œuvre notamment : le chiffrement des échanges ; le cloisonnement des données par entreprise au niveau de la base de données ; le chiffrement des mots de passe ; la conservation des clés techniques côté serveur ; la possibilité pour le client d'exporter ses données à tout moment ; la journalisation des accès techniques.</p>
 <h2>6. Sous-traitants ultérieurs</h2>
 <p>Le Responsable de traitement autorise de façon générale le recours aux sous-traitants ultérieurs suivants :</p>
 <table class="lg-tab"><thead><tr><th>Prestataire</th><th>Rôle</th><th>Lieu</th></tr></thead><tbody>
-<tr><td>Supabase, Inc.</td><td>Base de données, authentification, stockage des fichiers</td><td>Union européenne (Paris)</td></tr>
-<tr><td>Anthropic, PBC</td><td>Analyse des demandes de l'assistant de chiffrage (texte et photos)</td><td>États-Unis</td></tr>
+<tr><td>Supabase Pte. Ltd.</td><td>Base de données, authentification, stockage des fichiers</td><td>Stockage : France (Paris). Société : Singapour</td></tr>
+<tr><td>Anthropic Ireland, Limited</td><td>Analyse des demandes de l'assistant de chiffrage (texte et photos)</td><td>États-Unis</td></tr>
 <tr><td>GitHub, Inc.</td><td>Hébergement des pages de l'application (aucune donnée de client final)</td><td>États-Unis</td></tr></tbody></table>
 <p>Le Sous-traitant informe le Responsable de traitement de tout ajout ou remplacement au moins 30 jours à l'avance ; celui-ci peut s'y opposer en résiliant sans frais. Le Sous-traitant impose à ces prestataires des obligations équivalentes et reste responsable de leur exécution.</p>
 <h2>7. Transferts hors de l'Union européenne</h2>
-<p>Les transferts vers les prestataires établis hors de l'Union européenne sont encadrés par les clauses contractuelles types de la Commission européenne ou par une décision d'adéquation. ${LG_T('à vérifier : conditions d\'Anthropic sur la non-réutilisation des données pour l\'entraînement et sur la durée de conservation')}</p>
+<p>Les transferts vers les prestataires établis hors de l'Union européenne sont encadrés par les clauses contractuelles types de la Commission européenne ou par une décision d'adéquation. Les conditions commerciales d'Anthropic interdisent l'utilisation des contenus transmis pour entraîner ses modèles.</p>
 <h2>8. Assistance au Responsable de traitement</h2>
 <p>Le Sous-traitant aide le Responsable de traitement, dans la mesure du possible, à répondre aux demandes d'exercice des droits des personnes, à réaliser ses analyses d'impact et à respecter ses obligations de sécurité. Toute demande reçue directement d'une personne concernée lui est transmise.</p>
-<p><b>Violation de données</b> : le Sous-traitant notifie au Responsable de traitement toute violation de données personnelles dans les meilleurs délais après en avoir pris connaissance, et au plus tard sous ${LG_T('délai proposé : 48 heures')}, avec les informations utiles dont il dispose.</p>
+<p><b>Violation de données</b> : le Sous-traitant notifie au Responsable de traitement toute violation de données personnelles dans les meilleurs délais après en avoir pris connaissance, et au plus tard sous 48 heures, avec les informations utiles dont il dispose.</p>
 <h2>9. Sort des données en fin de contrat</h2>
-<p>À la fin de l'abonnement, le Responsable de traitement peut récupérer ses données pendant ${LG_T('durée proposée : 90 jours')}. Passé ce délai, le Sous-traitant les supprime, ainsi que leurs copies, sauf obligation légale de conservation.</p>
+<p>À la fin de l'abonnement, le Responsable de traitement peut récupérer ses données pendant 90 jours. Passé ce délai, le Sous-traitant les supprime, ainsi que leurs copies, sauf obligation légale de conservation.</p>
 <h2>10. Information et audit</h2>
 <p>Le Sous-traitant met à la disposition du Responsable de traitement les informations nécessaires pour démontrer le respect du présent accord et répond à ses demandes raisonnables de vérification, au plus une fois par an sauf incident, dans des conditions préservant la sécurité des autres clients.</p>
 <h2>11. Obligations du Responsable de traitement</h2>
@@ -3939,7 +3951,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-27-1300';
+const BATIX_VERSION='2026-12-27-1400';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
