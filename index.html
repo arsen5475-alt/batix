@@ -1666,9 +1666,10 @@ async function saveDevis(){
       await db('devis_lignes',{method:'DELETE',query:`?devis_id=eq.${ED.id}`});
     } else {
       body.company_id=S.company.id; body.statut='brouillon';
+      body.numero=await numeroOfficiel('devis','DEV',S.devis); ED.numero=body.numero;
       let dv;
       try{ dv=await db('devis',{method:'POST',prefer:'return=representation',body}); }
-      catch(err){ if(String(err.message||'').includes('duplicate')){ await loadData(); body.numero=nextNum('DEV',S.devis); dv=await db('devis',{method:'POST',prefer:'return=representation',body}); } else throw err; }
+      catch(err){ if(String(err.message||'').includes('duplicate')){ await loadData(); body.numero=await numeroOfficiel('devis','DEV',S.devis); ED.numero=body.numero; dv=await db('devis',{method:'POST',prefer:'return=representation',body}); } else throw err; }
       did=dv[0].id;
     }
     const rows=lignes.map((l,i)=>({devis_id:did,categorie:l.categorie,description:l.description,
@@ -2342,11 +2343,26 @@ window.delDepense=async(id)=>{
 };
 
 /* ---- FACTURES ---- */
+/* Numéro provisoire affiché dans le formulaire : on ne compte que l'année en cours,
+   sinon la série repart au mauvais rang au changement d'année. */
 function nextNum(prefix, list){
   const y=new Date().getFullYear();
+  const re=new RegExp('^'+prefix+'-'+y+'-(\\d+)$');
   let max=0;
-  (list||[]).forEach(o=>{ const m=(o.numero||'').match(/-(\d+)$/); if(m){ const n=+m[1]; if(n>max) max=n; } });
+  (list||[]).forEach(o=>{ const m=(o.numero||'').match(re); if(m){ const n=+m[1]; if(n>max) max=n; } });
   return `${prefix}-${y}-${String(max+1).padStart(3,'0')}`;
+}
+
+/* Numéro définitif : attribué par la base (fonction next_numero), de façon atomique.
+   Deux utilisateurs simultanés ne peuvent pas obtenir le même numéro, et l'année
+   bascule toute seule. Si la fonction n'est pas encore déployée, on retombe sur
+   le calcul local pour ne pas bloquer la création du document. */
+async function numeroOfficiel(type, prefix, list){
+  try{
+    const n = await rpc('next_numero', { p_company: S.company.id, p_type: type });
+    if(typeof n === 'string' && n) return n;
+  }catch(e){}
+  return nextNum(prefix, list);
 }
 function factureRestant(devisId){
   const d=S.devis.find(x=>x.id===devisId); const tot=+((d&&d.total)||0);
@@ -2393,10 +2409,10 @@ window.doFactureCustom=(devisId,restant)=>{
 };
 window.doFacture=async(devisId,montant,type)=>{
   const d=S.devis.find(x=>x.id===devisId); if(!d)return;
-  const body={company_id:S.company.id,numero:nextNum('FAC',S.factures),devis_id:devisId,client_id:d.client_id,date_facture:today(),statut:'creee',total:Math.round(montant*100)/100,montant_paye:0,type:type||'normale'};
+  const body={company_id:S.company.id,numero:await numeroOfficiel('facture','FAC',S.factures),devis_id:devisId,client_id:d.client_id,date_facture:today(),statut:'creee',total:Math.round(montant*100)/100,montant_paye:0,type:type||'normale'};
   try{
     try{ await db('factures',{method:'POST',prefer:'return=representation',body}); }
-    catch(err){ if(String(err.message||'').includes('duplicate')){ await loadData(); body.numero=nextNum('FAC',S.factures); await db('factures',{method:'POST',prefer:'return=representation',body}); } else throw err; }
+    catch(err){ if(String(err.message||'').includes('duplicate')){ await loadData(); body.numero=await numeroOfficiel('facture','FAC',S.factures); await db('factures',{method:'POST',prefer:'return=representation',body}); } else throw err; }
     closeFModal(); await loadData(); go('factures');
   }catch(e){ alert(e.message); }
 };
