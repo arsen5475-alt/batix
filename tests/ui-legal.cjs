@@ -23,6 +23,8 @@ const { chromium } = require('playwright'); const assert = require('assert'); co
     for (const w of ['105 512 776', '29,90 euros hors taxes par mois', '35,88', '30 jours', 'Supabase', 'Stripe', 'Anthropic', 'article 28', 'CNIL', 'contact@fixar-pro.fr', 'porteurs']) assert.ok(txt.includes(w), w);
     await p.keyboard.press('Escape'); assert.ok(!(await p.locator('#legal.on').count()));
     for (const w of ['2023/2854', '30 jours calendaires', 'Banque centrale européenne', 'majoré de 10 points', 'hors établissement', 'QUALITÉ DE COMMERÇANT', '65 Chulia Street', 'Anthropic Ireland']) assert.ok(txt.includes(w), w);
+    for (const w of ['décision 2021/914', 'Cadre de protection des données UE–États-Unis', '15 jours à l\'avance']) assert.ok(txt.includes(w), w);
+    assert.ok(!/garantie à confirmer/.test(txt));
     assert.ok(!/970 Toa Payoh|sauvegardes assurées/.test(txt)); assert.ok(!/Sauvegarde quotidienne/.test(await p.content()));
     // export : toutes les familles de données annoncées dans les CGV y figurent
     const exp = await p.evaluate(async () => { const o = window.dlFile, c = S.company; let out; S.company = { id: 'c1', nom: 'T' }; window.dlFile = (n, x) => { out = JSON.parse(x); }; await exportBackup(); window.dlFile = o; S.company = c; return out ? Object.keys(out) : null; });

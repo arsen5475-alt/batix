@@ -3384,7 +3384,7 @@ window.plSave=async(auto)=>{ const btn=$('#pl-save'), msg=$('#pl-msg'); if(!PL||
   _plSaving=false; if(btn){ btn.disabled=false; btn.textContent='Enregistrer'; } };
 
 /* ================= Documents légaux (PROJETS — à faire valider par un professionnel du droit avant le lancement commercial) ================= */
-const LEGAL_VERSION='2026-12-27-projet-3';
+const LEGAL_VERSION='2026-12-27-projet-4';
 const LG_T=t=>`<mark class="lg-todo">[${t}]</mark>`;
 const LEGAL={
 mentions:{ t:'Mentions légales', h:()=>`
@@ -3501,7 +3501,13 @@ confidentialite:{ t:'Politique de confidentialité', h:()=>`
 <li><b>GitHub</b> — hébergement des pages de l'application.</li>
 <li><b>Gandi</b> — messagerie électronique de l'assistance.</li></ul>
 <h2>5. Transferts hors de l'Union européenne</h2>
-<p>Certains prestataires sont établis ou peuvent traiter des données hors de l'Union européenne : aux États-Unis (Anthropic, GitHub, Stripe) et à Singapour (Supabase). Ces transferts sont encadrés, selon le cas, par les clauses contractuelles types de la Commission européenne ou par une décision d'adéquation. ${LG_T('garantie à confirmer pour chaque prestataire')}</p>
+<p>Certains prestataires sont établis ou peuvent traiter des données hors de l'Union européenne. Les garanties applicables sont les suivantes :</p>
+<table class="lg-tab"><thead><tr><th>Prestataire</th><th>Pays concernés</th><th>Garantie</th></tr></thead><tbody>
+<tr><td>Supabase</td><td>Singapour, États-Unis</td><td>Clauses contractuelles types de la Commission européenne (décision 2021/914)</td></tr>
+<tr><td>Anthropic</td><td>États-Unis</td><td>Clauses contractuelles types</td></tr>
+<tr><td>Stripe</td><td>États-Unis</td><td>Cadre de protection des données UE–États-Unis ; à défaut, clauses contractuelles types</td></tr>
+<tr><td>GitHub</td><td>États-Unis</td><td>Clauses contractuelles types ; adhésion au cadre de protection des données UE–États-Unis</td></tr></tbody></table>
+<p>Vous pouvez obtenir des précisions sur ces garanties en écrivant à <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a>.</p>
 <h2>6. Cookies et stockage sur l'appareil</h2>
 <p>Batix n'utilise ni cookie publicitaire ni outil de mesure d'audience, et ses polices de caractères sont servies par l'application elle-même. L'application enregistre sur votre appareil uniquement ce qui est nécessaire à son fonctionnement : maintien de votre connexion, préférences d'affichage et brouillons de plans en cours. Ces éléments ne nécessitent pas de consentement. La page de paiement est fournie par Stripe, qui peut déposer ses propres cookies de sécurité.</p>
 <h2>7. Sécurité</h2>
@@ -3534,9 +3540,9 @@ dpa:{ t:'Accord de sous-traitance des données', h:()=>`
 <tr><td>Supabase Pte. Ltd.</td><td>Base de données, authentification, stockage des fichiers</td><td>Stockage : France (Paris). Société : Singapour</td></tr>
 <tr><td>Anthropic Ireland, Limited</td><td>Analyse des demandes de l'assistant de chiffrage (texte et photos)</td><td>États-Unis</td></tr>
 <tr><td>GitHub, Inc.</td><td>Hébergement des pages de l'application (aucune donnée de client final)</td><td>États-Unis</td></tr></tbody></table>
-<p>Le Sous-traitant informe le Responsable de traitement de tout ajout ou remplacement au moins 30 jours à l'avance ; celui-ci peut s'y opposer en résiliant sans frais. Le Sous-traitant impose à ces prestataires des obligations équivalentes et reste responsable de leur exécution.</p>
+<p>Le Sous-traitant informe le Responsable de traitement de tout ajout ou remplacement au moins 15 jours à l'avance ; celui-ci peut s'y opposer en résiliant sans frais. Le Sous-traitant impose à ces prestataires des obligations équivalentes et reste responsable de leur exécution.</p>
 <h2>7. Transferts hors de l'Union européenne</h2>
-<p>Les transferts vers les prestataires établis hors de l'Union européenne sont encadrés par les clauses contractuelles types de la Commission européenne ou par une décision d'adéquation. Les conditions commerciales d'Anthropic interdisent l'utilisation des contenus transmis pour entraîner ses modèles.</p>
+<p>Les transferts vers Supabase et Anthropic sont encadrés par les clauses contractuelles types de la Commission européenne (décision 2021/914), intégrées à leurs accords de traitement des données ; ceux vers GitHub, par ces mêmes clauses et par le cadre de protection des données UE–États-Unis. Les conditions commerciales d'Anthropic interdisent l'utilisation des contenus transmis pour entraîner ses modèles.</p>
 <h2>8. Assistance au Responsable de traitement</h2>
 <p>Le Sous-traitant aide le Responsable de traitement, dans la mesure du possible, à répondre aux demandes d'exercice des droits des personnes, à réaliser ses analyses d'impact et à respecter ses obligations de sécurité. Toute demande reçue directement d'une personne concernée lui est transmise.</p>
 <p><b>Violation de données</b> : le Sous-traitant notifie au Responsable de traitement toute violation de données personnelles dans les meilleurs délais après en avoir pris connaissance, et au plus tard sous 48 heures, avec les informations utiles dont il dispose.</p>
@@ -3951,7 +3957,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-27-1400';
+const BATIX_VERSION='2026-12-27-1430';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
