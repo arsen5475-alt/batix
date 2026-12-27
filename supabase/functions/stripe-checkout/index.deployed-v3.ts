@@ -7,7 +7,7 @@ const cors = {
 const SK = Deno.env.get('STRIPE_SECRET_KEY') || '';
 const SUPA_URL = Deno.env.get('SUPABASE_URL') || '';
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-const APP_URL = 'https://arsen5475-alt.github.io/batix/';
+const APP_URL = 'https://devis.fixar-pro.fr/';
 
 function json(o: unknown, s = 200) {
   return new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });

@@ -2,6 +2,17 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8" />
+<script>
+/* Ancienne adresse (GitHub Pages) -> devis.fixar-pro.fr. Les liens de signature (?d=...) et de mot de passe (#...) sont conservés.
+   Si un plan n'est pas encore envoyé au serveur, on laisse l'application l'envoyer avant de changer d'adresse. */
+(function(){
+  if(location.hostname!=='arsen5475-alt.github.io') return;
+  var go=function(){ location.replace('https://devis.fixar-pro.fr/'+location.search+location.hash); };
+  var attente=function(){ try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k.indexOf('batix_plans_local_')===0){ var v=localStorage.getItem(k); if(v&&v!=='{}') return true; } } }catch(e){} return false; };
+  if(/[?&]d=/.test(location.search)||!attente()){ go(); return; }
+  setInterval(function(){ if(typeof PL!=='undefined'&&PL) return; if(!attente()){ go(); return; } try{ if(S.token&&S.company) plSyncLocal(); }catch(e){} },5000);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>FIXAR Devis — Devis et factures pour artisans</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3385,7 +3396,7 @@ window.plSave=async(auto)=>{ const btn=$('#pl-save'), msg=$('#pl-msg'); if(!PL||
   _plSaving=false; if(btn){ btn.disabled=false; btn.textContent='Enregistrer'; } };
 
 /* ================= Documents légaux (PROJETS — à faire valider par un professionnel du droit avant le lancement commercial) ================= */
-const LEGAL_VERSION='2026-12-27-projet-5';
+const LEGAL_VERSION='2026-12-27-projet-6';
 const LG_T=t=>`<mark class="lg-todo">[${t}]</mark>`;
 const LEGAL={
 mentions:{ t:'Mentions légales', h:()=>`
@@ -3397,7 +3408,7 @@ mentions:{ t:'Mentions légales', h:()=>`
 <li>Téléphone : ${LG_T('numéro de téléphone')}</li>
 <li>Directeur de la publication : ${LG_T('prénom et nom du président de FIXAR')}</li></ul>
 <h2>Hébergement</h2>
-<p><b>Pages du site et de l'application</b> : GitHub, Inc. (service GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis — <span class="lg-nb">support.github.com</span>.</p>
+<p><b>Pages du site et de l'application</b> : Cloudflare, Inc. (service Cloudflare Pages), 101 Townsend Street, San Francisco, CA 94107, États-Unis — <span class="lg-nb">www.cloudflare.com</span>. L’ancienne adresse du service (arsen5475-alt.github.io, GitHub, Inc.) ne sert plus qu’à rediriger vers le site actuel.</p>
 <p><b>Base de données, comptes et fichiers</b> : Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513 — données stockées en France (région de Paris) — <span class="lg-nb">legal@supabase.io</span>.</p>
 <h2>Propriété intellectuelle</h2>
 <p>Le logiciel FIXAR Devis, son interface, ses textes et ses éléments graphiques sont la propriété de FIXAR. Toute reproduction ou réutilisation sans autorisation écrite est interdite. Les devis, factures, plans, photos et autres contenus créés par un client dans son espace restent sa propriété.</p>
@@ -3500,7 +3511,7 @@ confidentialite:{ t:'Politique de confidentialité', h:()=>`
 <ul><li><b>Supabase</b> — hébergement de la base de données, des comptes et des fichiers (stockage en France, région de Paris ; société établie à Singapour).</li>
 <li><b>Stripe</b> — paiement et facturation de l'abonnement.</li>
 <li><b>Anthropic</b> — traitement des demandes adressées à l'assistant de chiffrage (texte et photos transmis par l'utilisateur).</li>
-<li><b>GitHub</b> — hébergement des pages de l'application.</li>
+<li><b>Cloudflare</b> — hébergement des pages de l'application.</li>
 <li><b>Gandi</b> — messagerie électronique de l'assistance.</li></ul>
 <h2>5. Transferts hors de l'Union européenne</h2>
 <p>Certains prestataires sont établis ou peuvent traiter des données hors de l'Union européenne. Les garanties applicables sont les suivantes :</p>
@@ -3508,7 +3519,7 @@ confidentialite:{ t:'Politique de confidentialité', h:()=>`
 <tr><td>Supabase</td><td>Singapour, États-Unis</td><td>Clauses contractuelles types de la Commission européenne (décision 2021/914)</td></tr>
 <tr><td>Anthropic</td><td>États-Unis</td><td>Clauses contractuelles types</td></tr>
 <tr><td>Stripe</td><td>États-Unis</td><td>Cadre de protection des données UE–États-Unis ; à défaut, clauses contractuelles types</td></tr>
-<tr><td>GitHub</td><td>États-Unis</td><td>Clauses contractuelles types ; adhésion au cadre de protection des données UE–États-Unis</td></tr></tbody></table>
+<tr><td>Cloudflare</td><td>États-Unis</td><td>Clauses contractuelles types ; adhésion au cadre de protection des données UE–États-Unis</td></tr></tbody></table>
 <p>Vous pouvez obtenir des précisions sur ces garanties en écrivant à <a href="mailto:contact@fixar-pro.fr">contact@fixar-pro.fr</a>.</p>
 <h2>6. Cookies et stockage sur l'appareil</h2>
 <p>FIXAR Devis n'utilise ni cookie publicitaire ni outil de mesure d'audience, et ses polices de caractères sont servies par l'application elle-même. L'application enregistre sur votre appareil uniquement ce qui est nécessaire à son fonctionnement : maintien de votre connexion, préférences d'affichage et brouillons de plans en cours. Ces éléments ne nécessitent pas de consentement. La page de paiement est fournie par Stripe, qui peut déposer ses propres cookies de sécurité.</p>
@@ -3541,10 +3552,10 @@ dpa:{ t:'Accord de sous-traitance des données', h:()=>`
 <table class="lg-tab"><thead><tr><th>Prestataire</th><th>Rôle</th><th>Lieu</th></tr></thead><tbody>
 <tr><td>Supabase Pte. Ltd.</td><td>Base de données, authentification, stockage des fichiers</td><td>Stockage : France (Paris). Société : Singapour</td></tr>
 <tr><td>Anthropic Ireland, Limited</td><td>Analyse des demandes de l'assistant de chiffrage (texte et photos)</td><td>États-Unis</td></tr>
-<tr><td>GitHub, Inc.</td><td>Hébergement des pages de l'application (aucune donnée de client final)</td><td>États-Unis</td></tr></tbody></table>
+<tr><td>Cloudflare, Inc.</td><td>Hébergement des pages de l'application (aucune donnée de client final)</td><td>États-Unis</td></tr></tbody></table>
 <p>Le Sous-traitant informe le Responsable de traitement de tout ajout ou remplacement au moins 15 jours à l'avance ; celui-ci peut s'y opposer en résiliant sans frais. Le Sous-traitant impose à ces prestataires des obligations équivalentes et reste responsable de leur exécution.</p>
 <h2>7. Transferts hors de l'Union européenne</h2>
-<p>Les transferts vers Supabase et Anthropic sont encadrés par les clauses contractuelles types de la Commission européenne (décision 2021/914), intégrées à leurs accords de traitement des données ; ceux vers GitHub, par ces mêmes clauses et par le cadre de protection des données UE–États-Unis. Les conditions commerciales d'Anthropic interdisent l'utilisation des contenus transmis pour entraîner ses modèles.</p>
+<p>Les transferts vers Supabase et Anthropic sont encadrés par les clauses contractuelles types de la Commission européenne (décision 2021/914), intégrées à leurs accords de traitement des données ; ceux vers Cloudflare, par ces mêmes clauses et par le cadre de protection des données UE–États-Unis. Les conditions commerciales d'Anthropic interdisent l'utilisation des contenus transmis pour entraîner ses modèles.</p>
 <h2>8. Assistance au Responsable de traitement</h2>
 <p>Le Sous-traitant aide le Responsable de traitement, dans la mesure du possible, à répondre aux demandes d'exercice des droits des personnes, à réaliser ses analyses d'impact et à respecter ses obligations de sécurité. Toute demande reçue directement d'une personne concernée lui est transmise.</p>
 <p><b>Violation de données</b> : le Sous-traitant notifie au Responsable de traitement toute violation de données personnelles dans les meilleurs délais après en avoir pris connaissance, et au plus tard sous 48 heures, avec les informations utiles dont il dispose.</p>
@@ -3959,7 +3970,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 document.addEventListener('click',e=>{if(e.target.id==='cmd')closeCmd()});
 $('#cmd-input').addEventListener('input',e=>renderCmd(e.target.value));
 /* ---- Mise à jour automatique (évite l'ancienne version en cache) ---- */
-const BATIX_VERSION='2026-12-27-1500';
+const BATIX_VERSION='2026-12-27-1530';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text();
